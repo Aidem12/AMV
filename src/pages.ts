@@ -133,10 +133,10 @@ export function pagesCss(): string {
   const item = modules("LibraryItemBox", "Portrait", "InRecentGames");
   const hero = modules("TopCapsule", "ImgSrc", "TitleLogo");
   const app = modules("PlaySection", "AppDetailsRoot");
-  const glass = modules("BackgroundGlass", "Visible");
   const backdrop = modules("BackdropGlass", "Backdrop");
   const overlay = modules("LibraryItemOverlayOuterArea", "AppPortraitBannerContainer", "LibraryItemBox");
   const header = modules("Header", "OverrideHeaderBackground");
+  const focusRing = modules("FocusRingRoot", "FocusRing");
 
   return [
     rule([pick(search, "SearchAndTitleContainer")], c => `${c} { background: transparent !important; } ${c} svg { color: #fff !important; fill: #fff; }`),
@@ -155,10 +155,13 @@ export function pagesCss(): string {
       "ComingSoonBanner", "SteamDeckCompatIcon"].map(key => pick(overlay, key))),
     // "See more in the library" at the end of the row: a glass card like the capsules, with the same ring.
     rule([pick(carousel, "TextBoxCarouselContents")], t => `${t} { border-radius: 14px !important; background: rgba(255, 255, 255, .1) !important;
-      border: 1px solid rgba(255, 255, 255, .14); box-sizing: border-box; color: rgba(255, 255, 255, .85) !important;
-      transition: transform .35s ${EASE}, box-shadow .35s ease, background .2s ease; }
+      border: 1px solid rgba(255, 255, 255, .14); box-sizing: border-box; color: rgba(255, 255, 255, .85) !important; margin-left: 7px;
+      transition: transform .35s ${EASE}, box-shadow .35s ease, background .2s ease, border-color .2s ease; }
       ${t}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; background: rgba(255, 255, 255, .2) !important;
-      color: #fff !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; }`),
+      border-color: transparent; color: #fff !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; transform: translateY(-5px); }`),
+    // Steam follows that tile with its own floating focus ring, drawn outside the row's zoom, so it showed
+    // as a stray line beside the tile. Every game on home has AMV's ring instead.
+    rule([pick(home, "RecentSection"), pick(focusRing, "FocusRing")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
     // Steam's glow under the selected game is clipped by the row and drew a band across the art.
     rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { display: none !important; }`),
     rule([pick(capsule, "AppPortraitBanner")], b => `${b} { background: rgba(255, 255, 255, .22) !important; backdrop-filter: blur(12px);
@@ -187,15 +190,12 @@ export function pagesCss(): string {
       ${b}${r}${p} > div:first-child { height: 100% !important; padding-top: 0 !important; }
       ${b}${r}${p} img { height: 100% !important; object-fit: cover !important; }`),
     rule([pick(recent, "RecentGamesHeader")], h => `${h} { display: none !important; }`),
-    // The button legend at the bottom is left out on home and game pages (the buttons work the same),
-    // but comes back while a side menu is open, under it, as in Steam.
-    rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
-    rule([pick(app, "PlaySection"), pick(footer, "BasicFooter")], (p, f) => `body:has(${p}) ${f} { display: none !important; }`),
-    rule([pick(glass, "BackgroundGlass"), pick(glass, "Visible"), pick(footer, "BasicFooter")], (g, v, f) =>
-      `body:has(${g}${v}) ${f}${f} { display: flex !important; }`),
+    // The button legend at the bottom is left out everywhere (the buttons work the same), which leaves
+    // the room to the games.
+    rule([pick(footer, "BasicFooter")], f => `${f}${f} { display: none !important; }`),
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
-      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(170px); }`),
+      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(192px); }`),
     // Steam's name and play time over the selected game give way to AMV's logo (see useLogos), which
     // stays in one place, centred above the row.
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper")], (inner, wrap) =>
@@ -210,11 +210,8 @@ export function pagesCss(): string {
       ${c}:not(.gpfocuswithin) > .${LOGO_CLASS} { opacity: 0; }`),
     "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
-    // The bands Steam draws at the top (while a side menu is open) and the button legend at the bottom
-    // float as rounded glass pills instead of full-width strips with a hard line.
-    rule([pick(footer, "BasicFooter")], f => `${f}${f} { left: 8px !important; right: 8px !important; bottom: 4px !important; width: auto !important;
-      border-radius: 999px !important; border-top: none !important; background: rgba(24, 26, 30, .55) !important;
-      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }`),
+    // The band Steam draws at the top while a side menu is open floats as a rounded glass pill instead of
+    // a full-width strip with a hard line.
     rule([pick(header, "Header"), pick(header, "OverrideHeaderBackground")], (h, o) => `${h}${o}::before { inset: 4px 8px !important;
       border-radius: 999px !important; background: rgba(24, 26, 30, .55) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }

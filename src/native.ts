@@ -32,8 +32,37 @@ export function headerCss(top: TopChoice, room: number): string {
     const list = replaced(classes, top);
     if (!list.length) return "";
     return `${list.join(",\n")} { display: none !important; }
-.${classes.Header}::after { content: ""; flex: none; width: ${Math.max(0, Math.round(room + BAR_GAP + BAR_EDGE))}px; }`;
+.${classes.Header}::after { content: ""; flex: none; width: ${Math.max(0, Math.round(room + BAR_GAP + BAR_EDGE))}px; }
+${searchCss(classes)}
+${buttonsCss(classes)}`;
   });
+}
+
+/**
+ * The game search in the bar is left out (where it is not the page's title), and the remaining buttons
+ * keep to the right with AMV's items.
+ */
+function searchCss(classes: ClassModule): string {
+  const search = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
+  if (!search) return "";
+  const title = classes.Title ? `:not(:has(.${classes.Title}))` : "";
+  const first = classes.NotificationsIcon ? `.${classes.Header} .${classes.HeaderItem}.${classes.NotificationsIcon}, .${classes.Header} .${classes.HeaderItem}:has(.${classes.NotificationsIcon})` : "";
+  return `.${classes.Header} ${search}${title} { display: none !important; }
+${first ? `${first} { margin-left: auto !important; }` : ""}`;
+}
+
+/**
+ * Steam's buttons in the bar (notifications and the like): chosen, a small round glass light centred on
+ * the icon, inside the bar's band, instead of Steam's white square.
+ */
+function buttonsCss(classes: ClassModule): string {
+  if (!classes.Clickable) return "";
+  const button = `.${classes.Header} .${classes.HeaderItem}.${classes.Clickable}`;
+  return `${button} { transition: background .2s ease; }
+${button}.gpfocus { box-shadow: none !important; color: #fff !important;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, .18) 0 12.5px, rgba(255, 255, 255, .32) 13px 14px, transparent 14.5px) !important; }
+${button}.gpfocus svg { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .55)); }
+${button}.gpfocus svg * { fill: #fff !important; }`;
 }
 
 /**

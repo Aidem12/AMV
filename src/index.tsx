@@ -1,7 +1,7 @@
 import { definePlugin, routerHook } from "@decky/api";
-import { ButtonItem, PanelSection, PanelSectionRow, ReorderableEntry, ReorderableList, ToggleField, staticClasses } from "@decky/ui";
-import { useMemo, useState } from "react";
-import { IoChevronDown, IoChevronForward, IoSparklesOutline } from "react-icons/io5";
+import { ButtonItem, DialogButton, Field, Focusable, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui";
+import { CSSProperties, useState } from "react";
+import { IoChevronDown, IoChevronForward, IoChevronUp, IoSparklesOutline } from "react-icons/io5";
 import { TOP_ITEMS, TopItem } from "./api";
 import { strings } from "./i18n";
 import { MAIN_ENTRIES, QUICK_ENTRIES, releaseFocus } from "./entries";
@@ -43,16 +43,29 @@ function shownInOrder(side: Side, hidden: string[], added: string[], saved: stri
   return [...base].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The menu's entries as a list to reorder (select one, press A, move it with the D-pad, press A again). */
+const ARROW: CSSProperties = { minWidth: 0, width: 44, height: 32, padding: 0, display: "flex", alignItems: "center", justifyContent: "center" };
+
+/**
+ * The menu's entries in their order, each with ▲ and ▼ to move it up or down one place. The change is
+ * saved and shown in the menu at once; the button keeps the focus, so pressing it again keeps moving.
+ */
 function OrderList({ side, ids }: { side: Side; ids: string[] }) {
-  const key = ids.join("\n");
-  const entries = useMemo<ReorderableEntry<string>[]>(() => ids.map((id, position) => ({
-    label: id.startsWith(PLUGIN_ID) ? id.slice(PLUGIN_ID.length) : side.labels[id] ?? id,
-    data: id,
-    position,
-  })), [key]);
-  return <ReorderableList<string> entries={entries} animate={true}
-    onSave={list => void updateSettings({ [side.order]: [...list].sort((a, b) => a.position - b.position).map(entry => entry.data as string) })} />;
+  const move = (index: number, by: number) => {
+    const to = index + by;
+    if (to < 0 || to >= ids.length) return;
+    const next = [...ids];
+    [next[index], next[to]] = [next[to], next[index]];
+    void updateSettings({ [side.order]: next });
+  };
+  return <>{ids.map((id, index) => <PanelSectionRow key={`o-${id}`}>
+    <Field label={id.startsWith(PLUGIN_ID) ? id.slice(PLUGIN_ID.length) : side.labels[id] ?? id}
+      childrenContainerWidth="min" focusable={false} bottomSeparator="none">
+      <Focusable flow-children="horizontal" style={{ display: "flex", gap: 8 }}>
+        <DialogButton style={{ ...ARROW, opacity: index === 0 ? .35 : 1 }} onClick={() => move(index, -1)}><IoChevronUp /></DialogButton>
+        <DialogButton style={{ ...ARROW, opacity: index === ids.length - 1 ? .35 : 1 }} onClick={() => move(index, 1)}><IoChevronDown /></DialogButton>
+      </Focusable>
+    </Field>
+  </PanelSectionRow>)}</>;
 }
 
 /**
@@ -62,6 +75,7 @@ function OrderList({ side, ids }: { side: Side; ids: string[] }) {
 function SidePanel({ side }: { side: Side }) {
   const settings = useSettings();
   const [open, setOpen] = useState(false);
+  const [ordering, setOrdering] = useState(false);
   const hidden = settings[side.hidden];
   const added = settings[side.plugins];
   const showEntry = (key: string, visible: boolean) => {
@@ -94,11 +108,16 @@ function SidePanel({ side }: { side: Side }) {
         <ToggleField label={name} checked={added.includes(name)}
           onChange={on => addPlugin(name, on)} />
       </PanelSectionRow>)}
-      {ids.length > 1 && <>
-        <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{strings().order}</div></PanelSectionRow>
-        <OrderList side={side} ids={ids} />
-      </>}
     </>}
+    {ids.length > 1 && <PanelSectionRow>
+      <ButtonItem layout="below" onClick={() => setOrdering(!ordering)}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+          <span>{strings().order}</span>
+          {ordering ? <IoChevronDown /> : <IoChevronForward />}
+        </div>
+      </ButtonItem>
+    </PanelSectionRow>}
+    {ordering && ids.length > 1 && <OrderList side={side} ids={ids} />}
   </PanelSection>;
 }
 

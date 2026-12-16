@@ -25,8 +25,8 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - `src/steam.ts`: Steam style modules (`modules`, `pick`, `rule`), the windows (main, STEAM menu, Quick
   Access) and AMV's style sheets in them.
 - `src/topbar.tsx`: the bar, drawn in Steam's window over the place of the hidden status items.
-- `src/native.ts`: takes out Steam's header items AMV replaces (keeping room for AMV's at the bar's end),
-  finds that place, and says when the song
+- `src/native.ts`: takes out Steam's header items AMV replaces and the game search (keeping room for AMV's
+  at the bar's end), styles the bar's buttons when chosen, finds that place, and says when the song
   chip steps aside (search, side menus, options menus, volume, any page but home).
 - `src/menus.ts`: glass for the STEAM and Quick Access menu windows, and the rounded options menus
   (a game's options, power) in the main window.
@@ -43,7 +43,7 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   list, put back in Steam's order when AMV stops) and `mainplugins.tsx` (the STEAM menu's list).
 - Settings are read again at boot, each read with a time limit, until AMV's backend answers (at boot a call
   can be made before Decky's connection is ready and never answer).
-- `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer).
+- `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer left out).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.
 - `src/system.ts`: battery, network and clock from `SteamClient.System`.
