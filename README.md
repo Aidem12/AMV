@@ -2,7 +2,9 @@
 
 A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and transparency.
 
-## 0.1: top bar
+## What it changes
+
+### Top bar
 
 - Transparent top bar with the clock, the battery (it changes while charging, pulses below 15 %, and a tap
   shows the time left) and Wi-Fi (it disappears with no connection).
@@ -12,16 +14,34 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-Search and notifications stay Steam's own buttons.
+Search and notifications stay Steam's own buttons. While the search is in use the song steps aside; where
+Steam keeps the search field open (library, store…) the field starts after the song.
 
-Coming next: side menus you can arrange (plugins mixed with Steam's options), home and game pages.
+### Side menus
+- The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
+- The selection is a translucent white pill with a fine light ring; the current page keeps a white mark.
+- The STEAM menu's options slide in one after another each time it opens.
+
+### Home and game pages
+- Game capsules are rounded, with a soft white ring around the selected one.
+- Home: the recent games sit at the bottom and the selected game's art fills the screen behind them; the
+  news / friends / recommended tabs are left out.
+- Game page: Play is a white pill (the only solid white element), the other buttons and sections are glass.
+- The search field floats as a glass pill and the footer fades instead of a dark strip.
+
+Each part has its own switch in AMV's panel.
+
+Coming next: arranging the side menus (plugins mixed with Steam's options).
 
 ## How it stays safe
 
 - AMV never changes Steam's files. It hides Steam's status items while it runs and shows them again when
   it stops, fails or is uninstalled.
-- It does not depend on Steam's class names (they change with updates): it finds the clock and battery by
-  what they show, and does nothing when it cannot find them.
+- It does not depend on Steam's hashed class names (they change with updates). It asks Steam's own style
+  modules for the readable names behind them (`Clock`, `Menu`, `PlayButton`…), through Decky's class map.
+  When a name is not found, that rule is left out and that part keeps Steam's own look.
+- The STEAM and Quick Access menus are windows of their own; AMV reaches them through Steam's gamepad
+  navigation trees and adds a style sheet to each, removed again when AMV stops.
 - No network, no telemetry, no credentials. Settings are kept in Decky's settings folder.
 
 ## Build

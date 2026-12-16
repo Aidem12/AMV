@@ -14,6 +14,8 @@ def default():
         "safe_mode": True,
         "auto_contrast": True,
         "battery_percent": True,
+        "menus": True,
+        "pages": True,
         "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
     }
 
@@ -26,7 +28,7 @@ def clean(data):
     settings = default()
     if not isinstance(data, dict):
         return settings
-    for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent"):
+    for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent", "menus", "pages"):
         settings[key] = _flag(data.get(key), settings[key])
     top = data.get("top")
     if isinstance(top, dict):

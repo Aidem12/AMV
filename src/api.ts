@@ -8,6 +8,8 @@ export type Settings = {
   safe_mode: boolean;
   auto_contrast: boolean;
   battery_percent: boolean;
+  menus: boolean;
+  pages: boolean;
   top: Record<TopItem, boolean>;
 };
 

@@ -10,8 +10,10 @@ const en = {
   waves: "Waves",
   avatar: "Profile picture",
   autoContrast: "Automatic contrast",
+  menus: "Glass menus",
+  pages: "Home and games",
   safeMode: "Safe mode",
-  restored: "Something changed in Steam: its own top bar is back.",
+  restored: "Something changed in Steam: that part has its own look back.",
   retry: "Try again",
 };
 
@@ -25,8 +27,10 @@ const es: typeof en = {
   waves: "Waves",
   avatar: "Foto de perfil",
   autoContrast: "Contraste automático",
+  menus: "Menús de vidrio",
+  pages: "Inicio y juegos",
   safeMode: "Modo seguro",
-  restored: "Algo cambió en Steam: volvió su barra original.",
+  restored: "Algo cambió en Steam: esa parte volvió a su diseño original.",
   retry: "Reintentar",
 };
 

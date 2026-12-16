@@ -9,7 +9,19 @@ OUTPUT = ROOT / "out"
 PLUGIN_FOLDER = "AMV"
 
 
+def stale_build():
+    """True when a source file changed after dist/index.js was built (a ZIP must never carry an old build)."""
+    bundle = ROOT / "dist" / "index.js"
+    if not bundle.exists():
+        return True
+    built = bundle.stat().st_mtime
+    sources = [*(ROOT / "src").rglob("*.ts*"), ROOT / "package.json", ROOT / "rollup.config.js"]
+    return any(path.stat().st_mtime > built for path in sources)
+
+
 def build_package():
+    if stale_build():
+        raise SystemExit("dist/index.js is older than the sources: run `pnpm run build` first.")
     version = json.loads((ROOT / "package.json").read_text())["version"]
     files = ["plugin.json", "package.json", "main.py", "LICENSE", "README.md", "dist/index.js"]
     modules = sorted(path.name for path in (ROOT / "backend").glob("*.py"))

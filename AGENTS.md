@@ -10,7 +10,9 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   pull requests. The owner is the only contributor.
 - No external services, telemetry or credentials.
 - Never change Steam's files. Everything AMV hides or adds must come back when it stops or fails.
-- Never rely on Steam's class names. Find elements by what they show, and do nothing when unsure.
+- Never write Steam's hashed class names. Resolve them from the readable names in Steam's style modules
+  (`modules()` / `pick()` in `src/steam.ts`); a missing name drops the rule, never breaks the page.
+  Steam can ship the same module twice under different hashes: cover every match.
 - Every Steam call is optional (`?.`, try/catch). A missing API hides one piece, never breaks the page.
 - Keep it light: no backdrop blur on large surfaces that repaint, only opacity/transform animations,
   timers of one second or more.
@@ -18,13 +20,24 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 
 ## Layout
 - `main.py`, `backend/settings.py`: settings (`get_settings`, `set_settings`), cleaned on load and save.
-- `src/index.tsx`: plugin entry, Quick Access panel, adds the `AMVTopBar` global component.
+- `src/index.tsx`: plugin entry, Quick Access panel, adds the `AMVTopBar`, `AMVMenus` and `AMVPages`
+  global components.
+- `src/steam.ts`: Steam style modules (`modules`, `pick`, `rule`), the windows (main, STEAM menu, Quick
+  Access) and AMV's style sheets in them.
 - `src/topbar.tsx`: the bar, drawn in Steam's window over the place of the hidden status items.
-- `src/native.ts`: finds Steam's status row by its clock and battery text; hides and restores items.
+- `src/native.ts`: hides Steam's header items AMV replaces, finds their place, and lets the song chip and
+  the search share the left of the bar.
+- `src/menus.ts`: glass for the STEAM and Quick Access menu windows.
+- `src/pages.ts`: the main window's look (capsules, home layout, game page, search, footer).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.
 - `src/system.ts`: battery, network and clock from `SteamClient.System`.
 - `src/waves.ts`: reads `window.WavesNowPlaying`, published by Waves 0.3.2+.
+
+## Testing on the Deck
+With "Allow Remote CEF Debugging" on in Decky's developer settings, Steam's windows are listed at
+`http://<deck-ip>:8081/json`. Evaluate in `SharedJSContext` (`DFL.unminifyClass`, `DFL.classMap`) to read
+the real structure and try rules before writing them. Never send Escape/B: it leaves to the running game.
 
 ## Checks
 `python3 -m unittest discover -s tests`, `pnpm exec tsc --noEmit`, `pnpm run build`,

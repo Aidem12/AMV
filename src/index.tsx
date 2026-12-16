@@ -3,17 +3,24 @@ import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, staticClasses }
 import { IoSparklesOutline } from "react-icons/io5";
 import { TOP_ITEMS, TopItem } from "./api";
 import { strings } from "./i18n";
-import { restoreAll } from "./native";
+import { Menus } from "./menus";
+import { Pages } from "./pages";
 import { safety } from "./safety";
 import { loadSettings, updateSettings, useSettings } from "./settings";
+import { removeEverything } from "./steam";
 import { TopBar } from "./topbar";
 
-const GLOBAL = "AMVTopBar";
+const BAR = "AMVTopBar";
+const MENUS = "AMVMenus";
+const PAGES = "AMVPages";
 
 function Panel() {
   const t = strings();
   const settings = useSettings();
-  const off = safety.useOff("topbar");
+  const barOff = safety.useOff("topbar");
+  const menusOff = safety.useOff("menus");
+  const pagesOff = safety.useOff("pages");
+  const off = barOff || menusOff || pagesOff;
   const label: Record<TopItem, string> = {
     clock: t.clock, battery: t.battery, wifi: t.wifi, waves: t.waves, avatar: t.avatar,
   };
@@ -27,6 +34,16 @@ function Panel() {
         <ButtonItem layout="below" onClick={() => safety.retry()}>{t.retry}</ButtonItem>
       </PanelSectionRow>}
     </PanelSection>
+    {settings.enabled && <PanelSection>
+      <PanelSectionRow>
+        <ToggleField label={t.menus} checked={settings.menus}
+          onChange={menus => void updateSettings({ menus })} />
+      </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t.pages} checked={settings.pages}
+          onChange={pages => void updateSettings({ pages })} />
+      </PanelSectionRow>
+    </PanelSection>}
     {settings.enabled && <PanelSection title={t.topBar}>
       {TOP_ITEMS.map(item => <PanelSectionRow key={item}>
         <ToggleField label={label[item]} checked={settings.top[item]}
@@ -50,16 +67,20 @@ function Panel() {
 
 export default definePlugin(() => {
   void loadSettings();
-  routerHook.addGlobalComponent(GLOBAL, TopBar);
+  routerHook.addGlobalComponent(BAR, TopBar);
+  routerHook.addGlobalComponent(MENUS, Menus);
+  routerHook.addGlobalComponent(PAGES, Pages);
   return {
     name: "AMV",
     titleView: <div className={staticClasses.Title}>AMV</div>,
     content: <Panel />,
     icon: <IoSparklesOutline />,
     onDismount() {
-      routerHook.removeGlobalComponent(GLOBAL);
-      // Steam's own items come back even if the bar did not get the chance to clean up.
-      try { restoreAll((globalThis as unknown as { document?: Document }).document); } catch { /* no window */ }
+      routerHook.removeGlobalComponent(BAR);
+      routerHook.removeGlobalComponent(MENUS);
+      routerHook.removeGlobalComponent(PAGES);
+      // Steam's own look comes back even if a piece did not get the chance to clean up.
+      removeEverything();
     },
   };
 });

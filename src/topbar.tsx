@@ -1,61 +1,59 @@
-import { findSP } from "@decky/ui";
 import { CSSProperties, Component, ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { brightnessAt, shadeFor } from "./contrast";
-import { ROOT, Status, findStatus, hiddenArea, hide, restoreAll, statusChildren } from "./native";
+import { CHIP_END, Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { LOW_BATTERY, formatClock, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
+import { ROOT, mainDocument, placeSheet, removeSheet } from "./steam";
 import { useWaves } from "./waves";
 
 const LOOK_MS = 1000;
 const REMAINING_MS = 4000;
-const MAX_ITEM_WIDTH = 420;
+const HIDE_KEY = "header";
 
-type Place = { top: number; height: number; right: number; contrast: number | null };
+type Spot = Place & { contrast: number | null };
 
-function steamDocument(): Document | null {
-  try { return findSP()?.document ?? null; } catch { return null; }
-}
-
-/** Keeps Steam's status items hidden and says where AMV draws its own; null while they are not found. */
-function useStatusPlace(document: Document | null, active: boolean, keepAvatar: boolean, autoContrast: boolean): Place | null {
-  const [place, setPlace] = useState<Place | null>(null);
+/** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
+function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean): Spot | null {
+  const [place, setPlace] = useState<Spot | null>(null);
+  const { clock, battery, wifi, avatar } = top;
   useEffect(() => {
-    if (!document || !active) { restoreAll(document); setPlace(null); return; }
-    let status: Status | null = null;
+    const choice = { clock, battery, wifi, avatar };
     let last = "";
     const look = () => {
       try {
-        if (!status || !status.row.isConnected) status = findStatus(document);
-        const rowRect = status?.row.getBoundingClientRect();
-        if (!status || !rowRect || !rowRect.height || rowRect.top < 0) {
-          if (last) { last = ""; restoreAll(document); setPlace(null); }
+        const css = headerCss(choice);
+        const found = css ? findPlace(document, choice) : null;
+        if (!found) {
+          removeSheet(document, HIDE_KEY);
+          if (last) { last = ""; setPlace(null); }
           return;
         }
+        placeSheet(document, HIDE_KEY, css);
+        // Where the song chip ends, for the search field that starts after it.
+        const chip = document.querySelector(".amv-chip-inner")?.getBoundingClientRect();
+        if (chip?.width) document.documentElement.style.setProperty(CHIP_END, `${Math.round(chip.right)}px`);
         const width = document.defaultView?.innerWidth ?? 1280;
-        // Only small items of the top strip are ever hidden; anything bigger means the row is wrong.
-        const items = statusChildren(status).filter(item => item.getBoundingClientRect().width < MAX_ITEM_WIDTH);
-        if (!keepAvatar && status.avatar) items.push(status.avatar);
-        if (status.avatar && keepAvatar) status.avatar.removeAttribute("data-amv-hidden");
-        hide(items);
-        const area = hiddenArea(items, width);
-        if (!area) return;
-        const contrast = autoContrast ? brightnessAt(document, width - area.right - 60, rowRect.bottom + 14) : null;
-        const next = { top: rowRect.top, height: rowRect.height, right: Math.max(8, area.right), contrast };
+        const contrast = autoContrast ? brightnessAt(document, width - found.right - 60, found.top + found.height + 14) : null;
+        const next = { ...found, contrast };
         const key = JSON.stringify(next);
         if (key !== last) { last = key; setPlace(next); }
       } catch (error) {
-        restoreAll(document);
+        removeSheet(document, HIDE_KEY);
         setPlace(null);
         safety.failed("topbar", error);
       }
     };
     look();
     const timer = setInterval(look, LOOK_MS);
-    return () => { clearInterval(timer); restoreAll(document); };
-  }, [document, active, keepAvatar, autoContrast]);
+    return () => {
+      clearInterval(timer);
+      removeSheet(document, HIDE_KEY);
+      document.documentElement.style.removeProperty(CHIP_END);
+    };
+  }, [document, clock, battery, wifi, avatar, autoContrast]);
   return place;
 }
 
@@ -80,7 +78,7 @@ function WifiIcon() {
 
 function Bar({ document }: { document: Document }) {
   const settings = useSettings();
-  const place = useStatusPlace(document, settings.enabled, settings.top.avatar, settings.auto_contrast);
+  const place = useStatusPlace(document, settings.top, settings.auto_contrast);
   const battery = useBattery();
   const online = useOnline();
   const now = useClock();
@@ -131,7 +129,7 @@ class Guard extends Component<{ document: Document; children: ReactNode }, { bro
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
   componentDidCatch(error: unknown) {
-    restoreAll(this.props.document);
+    removeSheet(this.props.document, HIDE_KEY);
     safety.failed("topbar", error);
   }
   render() { return this.state.broken ? null : this.props.children; }
@@ -141,21 +139,18 @@ class Guard extends Component<{ document: Document; children: ReactNode }, { bro
 export function TopBar() {
   const settings = useSettings();
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const document = steamDocument();
+  const document = mainDocument();
   const off = safety.useOff("topbar");
   useEffect(() => {
     if (!document?.body) return;
-    const style = document.createElement("style");
-    style.setAttribute(ROOT, "");
-    style.textContent = CSS;
-    document.head.appendChild(style);
+    placeSheet(document, "bar", CSS + chipYieldCss());
     const element = document.createElement("div");
     element.setAttribute(ROOT, "");
     document.body.appendChild(element);
     setHost(element);
     return () => {
-      restoreAll(document);
-      style.remove();
+      removeSheet(document, HIDE_KEY);
+      removeSheet(document, "bar");
       element.remove();
       setHost(null);
     };

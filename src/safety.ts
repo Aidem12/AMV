@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { settings } from "./settings";
 import { strings } from "./i18n";
 
-// Safe mode. Each piece of AMV (the top bar now; the menus and pages later) reports its failures here.
+// Safe mode. Each piece of AMV (the top bar, the menus, the pages) reports its failures here.
 // With safe mode on, a piece that fails is switched off for the rest of the session and Steam's own
 // interface comes back in its place; one quiet notice says so. With it off, the piece keeps trying,
 // and is only switched off if it keeps failing (several times in a minute).
 
-export type Feature = "topbar";
+export type Feature = "topbar" | "menus" | "pages";
 
 const RETRIES = 5;
 const WINDOW_MS = 60_000;

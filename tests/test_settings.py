@@ -26,6 +26,13 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn("extra", value)
         self.assertNotIn("other", value["top"])
 
+    def test_menus_switch_is_kept(self):
+        self.assertTrue(settings.default()["menus"])
+        self.assertFalse(settings.clean({"menus": False})["menus"])
+        self.assertTrue(settings.clean({"menus": "no"})["menus"])
+        self.assertTrue(settings.default()["pages"])
+        self.assertFalse(settings.clean({"pages": False})["pages"])
+
     def test_merge_changes_one_item(self):
         value = settings.merge(settings.default(), {"top": {"wifi": False}})
         self.assertFalse(value["top"]["wifi"])

@@ -24,14 +24,21 @@ globalThis.window = {
 globalThis.SP_REACT = { Component: class {} };
 globalThis.SP_REACTDOM = {};
 globalThis.SP_JSX = { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }), Fragment: "f" };
-globalThis.DFL = { staticClasses: { Title: "Title" }, findSP: () => null };
+globalThis.DFL = {
+  staticClasses: { Title: "Title" },
+  findSP: () => null,
+  classMap: [],
+  getGamepadNavigationTrees: () => [],
+};
 
 const { default: load } = await import("../dist/index.js");
 
-test("adds the top bar and removes it again", async () => {
+test("adds the top bar and the menus, and removes them again", async () => {
   const plugin = load();
   assert.equal(plugin.name, "AMV");
   assert.ok(globals.has("AMVTopBar"));
+  assert.ok(globals.has("AMVMenus"));
+  assert.ok(globals.has("AMVPages"));
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(calls[0], ["get_settings"]);
   plugin.onDismount();

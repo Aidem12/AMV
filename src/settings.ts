@@ -6,6 +6,8 @@ export const DEFAULTS: Settings = {
   safe_mode: true,
   auto_contrast: true,
   battery_percent: true,
+  menus: true,
+  pages: true,
   top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
 };
 
