@@ -22,16 +22,21 @@ export const CSS = `
 .amv-download img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; }
 .amv-download-arrow { width: 8px; height: 8px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-2px) rotate(45deg); }
 .amv-paused { opacity: .55; }
-.amv-game img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+/* A full square sits lower to the eye than the top-heavy Wi-Fi and bell glyphs: a touch smaller and higher. */
+.amv-game img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
+  transform: translateY(-1.5px); }
 .amv-bell svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
 .amv-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); animation: amv-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.amv-press { transition: background .2s ease, box-shadow .2s ease, transform .35s cubic-bezier(.34, 1.36, .64, 1); }
 .amv-press.amv-nav-focus { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: scale(1.08); }
 .amv-game.amv-nav-focus img { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .45); }
 .amv-chip-inner.amv-nav-focus { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .7);
   box-shadow: 0 0 12px rgba(255, 255, 255, .25); transform: scale(1.03); }
-.amv-battery { pointer-events: auto; background: none; border: 0; padding: 6px 0; color: inherit; font: inherit;
-  cursor: pointer; line-height: 1; }
+.amv-battery { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: transparent; border: 0;
+  padding: 6px 10px; margin: 0 -10px; border-radius: 999px; color: inherit; font: inherit; cursor: pointer; line-height: 1;
+  transition: background .2s ease, box-shadow .2s ease, transform .3s cubic-bezier(.34, 1.36, .64, 1); }
+.amv-battery.amv-nav-focus { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: scale(1.05); }
 .amv-battery-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
 .amv-battery-level { transition: width .6s cubic-bezier(.2, .8, .2, 1); }
 .amv-bolt { animation: amv-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 14px 8px; }

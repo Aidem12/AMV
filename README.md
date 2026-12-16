@@ -14,12 +14,16 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-On home the game search is left out (the library keeps it), and Steam's band behind the bar stays clear.
-The bar shows, in one type and on one line: the game being downloaded (its icon in a ring that fills
-with the progress), the open game's icon, a bell only while there are notifications not yet seen, Wi-Fi, battery, and the date
-beside the clock. On home, Up from the games goes to the bar (the song first); Left and Right move along
-the song, the open game and the bell, A presses the chosen one (play/pause, back to the game, the
-notifications) and Down or B return to the games. The button legend at the bottom is left out everywhere.
+On home the game search is left out; the library keeps it, a third shorter. Steam's band behind the bar
+stays clear. The bar shows, in one type and on one line: the game being downloaded (its icon in a ring that
+fills with the progress; pressed, it opens Downloads), the open game's icon, a bell only while there are
+notifications not yet seen, Wi-Fi (opens the Internet settings), battery (shows the time left), and the
+date beside the clock. Buttons Steam adds of its own now and then (the system update gear, a drive to
+format, family view, a connection warning, voice chat, unread chats, the profile picture) keep their own
+round spot just left of AMV's. On home, Up from the games goes to the bar (the song first); Left and Right
+move along every button there, Steam's included, A presses the chosen one and Down or B return to the
+games. The button legend at the bottom is left out everywhere, and over a running game both side menus
+show AMV's bar instead of Steam's.
 The song shows on the home screen only, and steps aside while a side menu or an options menu is open or
 the volume popup shows.
 
@@ -37,7 +41,9 @@ the volume popup shows.
   in Quick Access, or as an entry of the STEAM menu that opens it. Each section also has "Order":
   every entry of the menu with ▲ and ▼ to move it up or down one place, applied at once.
 - Both side menus float as rounded glass cards with a gap around them. Inside Quick Access (Steam's
-  options and every plugin's) the chosen option has no grey box: its words light up and lean in.
+  options and every plugin's) the chosen option has no grey box: its words light up and lean in. A chosen
+  slider (brightness, volume, microphone) thickens and its knob swells and glows; switches glide with a
+  spring.
 - Options menus (a game's options, power) and confirmation windows (restart, shut down…) are rounded glass
   cards with the same selection.
 
@@ -46,7 +52,7 @@ the volume popup shows.
   white ring around the selected one, which rises a little. "See more in the library" is a glass card
   with the same ring.
 - Changing game on home, the old art fades away while the new one fades in from a slight zoom, and the
-  logo crossfades; Quick Access settles in as one piece when
+  logo crossfades while scaling horizontally (the new one settles from slightly wide, the old one narrows); Quick Access settles in as one piece when
   it opens, and option menus and confirmation windows rise in as a card.
 - Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
   opens its page. Touch still opens the page; a game not installed, or any game while another is running,

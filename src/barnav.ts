@@ -3,8 +3,9 @@ import { safety } from "./safety";
 import { mainDocument, modules, pick } from "./steam";
 
 // The top bar with the D-pad. On home, Up from the row of games goes to AMV's bar (the song first) instead
-// of Steam's hidden search; Left and Right move along the bar's buttons (the song, the running game,
-// notifications), A presses the chosen one, and Down or B go back to the games. If Steam's focus lands in
+// of Steam's hidden search; Left and Right move along every button in the bar (the song, Steam's own
+// buttons such as the system update, the download, the running game, notifications, Wi-Fi, battery), A
+// presses the chosen one, and Down or B go back to the games. If Steam's focus lands in
 // its own bar some other way, the same happens from there.
 //
 // The bar is drawn by AMV outside Steam's gamepad map, so AMV follows the presses itself: Steam sends each
@@ -28,13 +29,19 @@ let pressed = 0;
 const TWICE_MS = 400;
 const recent = () => Date.now() - pressed < TWICE_MS;
 let origin: Origin | null = null;
-let selectors: { row: string | null; header: string | null } | null = null;
+let selectors: { row: string | null; header: string | null; steam: string | null } | null = null;
 
 function places() {
   if (!selectors) {
+    const bar = modules("Header", "HeaderItem", "Clock", "Clickable");
+    const header = pick(modules("Header", "HeaderItem", "Clock"), "Header");
+    const item = pick(bar, "HeaderItem");
+    const clickable = pick(bar, "Clickable");
     selectors = {
       row: pick(modules("RecentGamesContainer", "RecentGamesInnerContainer"), "RecentGamesInnerContainer"),
-      header: pick(modules("Header", "HeaderItem", "Clock"), "Header"),
+      header,
+      // The buttons Steam itself shows in the bar (system update, connection warning, voice chat…).
+      steam: header && item && clickable ? `${header} ${item}${clickable}` : null,
     };
   }
   return selectors;
@@ -45,9 +52,10 @@ function inside(target: EventTarget | null, selector: string | null): boolean {
   return !!selector && !!element?.closest?.(selector);
 }
 
-/** AMV's bar buttons that can be seen now, left to right. */
+/** The bar's buttons that can be seen now, AMV's and Steam's own, left to right. */
 function buttons(document: Document): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(`[${NAV_ATTRIBUTE}]`)]
+  const steam = places().steam;
+  return [...document.querySelectorAll<HTMLElement>(`[${NAV_ATTRIBUTE}]${steam ? `, ${steam}` : ""}`)]
     .filter(element => {
       const rect = element.getBoundingClientRect();
       const style = document.defaultView?.getComputedStyle(element.closest(".amv-chip, .amv-bar") ?? element);

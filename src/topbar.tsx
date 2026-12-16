@@ -8,7 +8,7 @@ import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
-import { MAIN_MENU, ROOT, mainDocument, placeSheet, removeSheet, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, placeSheet, removeSheet, windowDocument } from "./steam";
 import { useWaves } from "./waves";
 
 const LOOK_MS = 1000;
@@ -141,18 +141,39 @@ function openNotifications() {
   try { Navigation.OpenQuickAccessMenu(QuickAccessTab.Notifications); } catch { /* Steam without it */ }
 }
 
+/**
+ * Presses Steam's own (hidden) bar button `name`, so AMV's copy does exactly what Steam's does: Wi-Fi opens
+ * the Internet settings, the download opens Downloads. False when Steam's button is not there.
+ */
+function pressSteam(document: Document, name: string): boolean {
+  try {
+    for (const classes of modules("Header", "HeaderItem", name)) {
+      const inner = document.querySelector(`.${classes.Header} .${classes[name]}`);
+      const button = inner?.closest(`.${classes.HeaderItem}`) as HTMLElement | null;
+      if (button) { button.click(); return true; }
+    }
+  } catch { /* Steam changed */ }
+  return false;
+}
+
+function openDownloads(document: Document) {
+  if (pressSteam(document, "HeaderDownloadContainer")) return;
+  try { Navigation.Navigate("/library/downloads"); } catch { /* Steam without it */ }
+}
+
 const RING = 2 * Math.PI * 13;
 
-/** The downloading game's icon inside a ring that fills with the progress. */
-function DownloadItem({ download }: { download: Download }) {
-  return <span className={`amv-item amv-download ${download.paused ? "amv-paused" : ""}`} role="img" aria-label={`${download.percent}%`}>
+/** The downloading game's icon inside a ring that fills with the progress; pressed, it opens Downloads. */
+function DownloadItem({ download, onClick }: { download: Download; onClick: () => void }) {
+  return <button className={`amv-item amv-press amv-download ${download.paused ? "amv-paused" : ""}`} {...{ [NAV_ATTRIBUTE]: "" }}
+    onClick={onClick} aria-label={`${download.percent}%`}>
     <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
       <circle cx="15" cy="15" r="13" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="2" />
       <circle className="amv-download-progress" cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="2"
         strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - download.percent / 100)} transform="rotate(-90 15 15)" />
     </svg>
     {download.icon ? <img src={download.icon} alt="" /> : <i className="amv-download-arrow" />}
-  </span>;
+  </button>;
 }
 
 function BellIcon() {
@@ -217,14 +238,15 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
     </div>}
     <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
-      {download && <DownloadItem download={download} />}
+      {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
       {top.game && running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
         onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
       {unseen > 0 && <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
         onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>}
-      {top.wifi && online && <span className="amv-item amv-wifi" role="img" aria-label="Wi-Fi"><WifiIcon /></span>}
+      {top.wifi && online && <button className="amv-item amv-press amv-wifi" {...{ [NAV_ATTRIBUTE]: "" }}
+        onClick={() => pressSteam(document, "WirelessIcon")} aria-label="Wi-Fi"><WifiIcon /></button>}
       {top.battery && battery && <button className={`amv-item amv-battery ${low ? "amv-low" : ""} ${battery.charging ? "amv-charging" : ""}`}
-        onClick={tapBattery} aria-label={`${Math.round(battery.level * 100)}%`}>
+        {...{ [NAV_ATTRIBUTE]: "" }} onClick={tapBattery} aria-label={`${Math.round(battery.level * 100)}%`}>
         {(settings.battery_percent || remaining) && <span key={remaining ? "time" : "level"} className="amv-swap">
           {remaining ? formatRemaining(battery.seconds) : `${Math.round(battery.level * 100)}%`}
         </span>}
@@ -253,15 +275,19 @@ const WINDOWS_MS = 2000;
 
 /**
  * Always mounted (a Decky global component). The bar lives in Steam's main window, and also in the STEAM
- * menu's window, which draws its own copy of Steam's bar over a running game.
+ * menu's and the Quick Access menu's windows, which draw their own copy of Steam's bar over a running game.
  */
 export function TopBar() {
   const settings = useSettings();
   const off = safety.useOff("topbar");
   const main = mainDocument();
   const [menu, setMenu] = useState<Document | null>(null);
+  const [quick, setQuick] = useState<Document | null>(null);
   useEffect(() => {
-    const look = () => setMenu(windowDocument(MAIN_MENU));
+    const look = () => {
+      setMenu(windowDocument(MAIN_MENU));
+      setQuick(windowDocument(QUICK_ACCESS));
+    };
     look();
     const timer = setInterval(look, WINDOWS_MS);
     return () => clearInterval(timer);
@@ -271,6 +297,7 @@ export function TopBar() {
   return <>
     {main && <BarHost document={main} main={true} />}
     {menu && menu !== main && <BarHost document={menu} main={false} />}
+    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} />}
   </>;
 }
 

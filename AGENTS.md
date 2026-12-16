@@ -28,7 +28,7 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - `src/native.ts`: takes out Steam's header items AMV replaces and the game search (keeping room for AMV's
   at the bar's end), styles the bar's buttons when chosen, finds that place, and says when the song
   chip steps aside (search, side menus, options menus, volume, any page but home).
-- `src/barnav.ts`: the top bar with the D-pad (Up from the home row, Left/Right, A, Down/B), following
+- `src/barnav.ts`: the top bar with the D-pad, AMV's buttons and Steam's own clickable ones (Up from the home row, Left/Right, A, Down/B), following
   Steam's gamepad events before the focused element gets them.
 - `src/menus.ts`: glass for the STEAM and Quick Access menu windows, and the rounded options menus
   (a game's options, power) in the main window.

@@ -208,12 +208,13 @@ export function pagesCss(): string {
         background: var(--amv-logo) var(--amv-logo-place, center) / var(--amv-logo-size, contain) no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
         color: #fff; font-size: 36px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
         transition: opacity .3s ease; }
-      ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .55s ${EASE} both; }
+      ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .5s ${EASE} both; }
       ${c} > .${LOGO_CLASS}.amv-out { animation: amv-title-out .35s ease both; }
       ${c}:not(.gpfocuswithin) > .${LOGO_CLASS} { opacity: 0; }`),
-    `@keyframes amv-title-in { from { opacity: 0; transform: scale(.94); filter: blur(6px) drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); }
-      to { opacity: 1; transform: none; filter: blur(0) drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); } }
-    @keyframes amv-title-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.04); filter: blur(4px); } }`,
+    // The logo changes by scaling horizontally while it crossfades: the new one comes in slightly widened
+    // and settles to its width, the old one narrows a little as it fades. The height never changes.
+    `@keyframes amv-title-in { from { opacity: 0; transform: scaleX(1.045); } to { opacity: 1; transform: none; } }
+    @keyframes amv-title-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scaleX(.96); } }`,
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }
       ${t}.gpfocus { background: rgba(255, 255, 255, .32) !important; color: #fff !important; }`),

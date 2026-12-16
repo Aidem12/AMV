@@ -20,7 +20,7 @@ function replaced(classes: ClassModule, top: TopChoice): string[] {
 }
 
 /** Space kept between Steam's last button and AMV's items, and at the screen's edge. */
-export const BAR_GAP = 0;
+export const BAR_GAP = 10;
 export const BAR_EDGE = 16;
 
 /**
@@ -55,12 +55,31 @@ function searchCss(classes: ClassModule): string {
   const band = classes.OverrideHeaderBackground ? `.${classes.Header}.${classes.OverrideHeaderBackground}` : `.${classes.Header}`;
   return [
     search && home && `body:has(${home}) .${classes.Header} ${search} { display: none !important; }`,
+    search && `.${classes.Header} ${search} { max-width: min(340px, 40vw) !important; margin-right: auto !important; }`,
+    steamItemsCss(classes),
     bell && `${bell} { display: none !important; }`,
     download && `${download} { display: none !important; }`,
     `.${classes.Header}, ${band} { background: transparent !important; box-shadow: none !important; border: none !important; }
 ${band}::before, .${classes.Header}::before { background: transparent !important; box-shadow: none !important; border: none !important;
   backdrop-filter: none !important; }`,
   ].filter(Boolean).join("\n");
+}
+
+/**
+ * Steam adds buttons of its own to the bar now and then: the system update (a gear), a drive that needs
+ * formatting, family view, a connection warning, voice chat, unread chats, the profile picture. AMV leaves
+ * them where Steam puts them, just left of AMV's items, each in a round spot of its own, and the D-pad
+ * reaches them like AMV's buttons (see barnav). Chosen, they get the same light circle.
+ */
+function steamItemsCss(classes: ClassModule): string {
+  const item = `.${classes.Header} .${classes.HeaderItem}`;
+  return `${item} { position: relative; background: transparent !important; box-shadow: none !important; }
+${item}::before { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+  border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.6); background: rgba(255, 255, 255, .18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transition: opacity .2s ease, transform .35s cubic-bezier(.34, 1.36, .64, 1); }
+${item}.amv-nav-focus::before, ${item}.gpfocus::before { opacity: 1; transform: none; }
+${item} svg { transition: filter .2s ease; }
+${item}.amv-nav-focus svg, ${item}.gpfocus svg { filter: drop-shadow(0 0 6px rgba(255, 255, 255, .5)); }`;
 }
 
 /**
@@ -99,7 +118,9 @@ export function findPlace(document: Document, top: TopChoice): Place | null {
     if (!header || !headerRect || headerRect.height <= 0 || headerRect.top < 0) continue;
     // Steam's bar is only trusted when the items AMV replaces are where AMV expects them.
     if (!replaced(classes, top).some(selector => document.querySelector(selector))) continue;
-    return { top: headerRect.top, height: headerRect.height, right: BAR_EDGE };
+    // Over a game the Quick Access window's bar spans only the panel, not the whole window.
+    const width = document.defaultView?.innerWidth ?? headerRect.right;
+    return { top: headerRect.top, height: headerRect.height, right: Math.max(0, Math.round(width - headerRect.right)) + BAR_EDGE };
   }
   return null;
 }

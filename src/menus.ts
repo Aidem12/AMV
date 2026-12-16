@@ -32,10 +32,11 @@ const EASE = "cubic-bezier(.2, .8, .2, 1)";
 // chosen option brightens and swells a little in place with a soft spring, and its icon glows. Moving down
 // a list then reads as one light passing from option to option, not as steps.
 const SPRING = "cubic-bezier(.34, 1.36, .64, 1)";
+const KNOB = "cubic-bezier(.3, 1.5, .5, 1)";
 const DIM = "color: rgba(255, 255, 255, .6) !important;";
 const MOVE = `transition: color .22s ease, transform .4s ${SPRING}, filter .22s ease, opacity .22s ease; transform-origin: left center;`;
 const LIT = "color: #fff !important; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6));";
-const SWELL = "transform: scale(1.06);";
+const SWELL = "transform: scale(1.035);";
 // The side menus float as rounded cards: a clear border (outside Steam's layout, so nothing moves) leaves
 // a gap all around, the glass is clipped inside it, and a fine inner line draws the edge.
 const CARD = `border: 8px solid transparent !important; background-clip: padding-box !important; box-sizing: border-box !important;
@@ -71,7 +72,7 @@ export function mainMenuCss(): string {
 .${c.Item} .${c.ItemIcon} svg { fill: currentColor; }
 .${c.Item}.${c.Active} .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemIcon} { color: rgba(255, 255, 255, .9) !important; }
 .${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; ${SWELL} }
-.${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: scale(1.12); transform-origin: center; }
+.${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: scale(1.1); transform-origin: center; }
 .${c.ActiveDot} { display: none !important; }
 ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 .${c.Menu}.${c.Collapsed} .${c.Item} { padding-left: 29px !important; }
@@ -110,7 +111,7 @@ export function quickAccessCss(): string {
 .${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; ${CARD} overflow: hidden !important; ${SHADOW} }
 body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} background-clip: padding-box !important; }
 .${c.QuickAccessMenu} .${c.Title} { background: rgba(32, 34, 38, .94) !important; box-shadow: inset 0 0 0 1px ${LINE} !important;
-  border-radius: 18px !important; }
+  border-radius: 18px !important; padding-top: 5px !important; padding-bottom: 5px !important; }
 ${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .35s ${EASE} backwards; }` : ""}
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
@@ -124,7 +125,32 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after
   transition: background .2s ease, color .2s ease, transform .25s ${EASE}; }
 .${c.QuickAccessMenu} .DialogButton.gpfocus { background: #fff !important; color: #0a0a0c !important; transform: scale(1.03); }
 ${quickFieldsCss(c.QuickAccessMenu)}`);
-  return css ? css + KEYFRAMES : "";
+  return css ? css + controlsCss() + KEYFRAMES : "";
+}
+
+/**
+ * Sliders (brightness, volume, microphone…) and on/off switches, in Quick Access and in Steam's pages.
+ * Reached with the D-pad, a slider's track grows a little thicker and its knob swells and glows with the
+ * same spring as the options; its icon lights up. A switch's knob glides across with a slower spring that
+ * overshoots a little and settles, the way Apple's switches do, and the fill behind it follows at the same
+ * pace (Steam's was a fifth of a second, too quick to see). A transition, not an animation: it plays
+ * only when the switch changes, never when a page opens.
+ */
+export function controlsCss(): string {
+  const sliders = rules(modules("SliderControl", "SliderTrack", "SliderHandle"), c => `
+.${c.SliderControl} .${c.SliderTrack} { transition: height .35s ${SPRING}, background-color .2s ease !important; }
+.${c.SliderControl}.gpfocus .${c.SliderTrack} { height: 9px !important; border-radius: 5px !important; }
+.${c.SliderControl} .${c.SliderHandle} { transition: transform .4s ${SPRING}, box-shadow .25s ease !important; }
+.${c.SliderControl}.gpfocus .${c.SliderHandle} { animation: none !important; transform: scale(1.15);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .5), 0 0 12px rgba(255, 255, 255, .45) !important; }
+`) + rules(modules("FieldIcon", "FieldChildrenWithIcon"), f => `
+.${f.FieldChildrenWithIcon} > .${f.FieldIcon} { transition: color .22s ease, filter .22s ease, transform .4s ${SPRING}; }
+.${f.FieldChildrenWithIcon}:has(.gpfocus) > .${f.FieldIcon} { ${LIT} transform: scale(1.12); }`);
+  const switches = rules(modules("Toggle", "ToggleRail", "ToggleSwitch", "On", "Field"), c => `
+.${c.Toggle} .${c.ToggleSwitch} { transition: transform .5s ${KNOB}, box-shadow .25s ease, background .25s ease !important; }
+.${c.Toggle} .${c.ToggleRail}::before { transition: transform .5s ${KNOB} !important; }
+.${c.Toggle}.gpfocus .${c.ToggleSwitch} { box-shadow: 0 0 10px rgba(255, 255, 255, .5) !important; }`);
+  return sliders + switches;
 }
 
 /**
@@ -133,7 +159,7 @@ ${quickFieldsCss(c.QuickAccessMenu)}`);
  * and leaning in, with no box around them.
  */
 export function contextMenuCss(): string {
-  return dialogCss() + optionsCss();
+  return dialogCss() + optionsCss() + controlsCss();
 }
 
 /**
@@ -171,7 +197,10 @@ ${c.ContextMenuSeparator ? `.${c.ContextMenuSeparator} { background: rgba(255, 2
 ${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}`);
 }
 
-/** Over a running game the STEAM menu's window draws Steam's button legend itself: left out, as elsewhere. */
+/**
+ * Over a running game the STEAM menu's and the Quick Access menu's windows draw Steam's button legend
+ * themselves: left out, as elsewhere.
+ */
 function footerCss(): string {
   return rules(modules("BasicFooter"), f => `.${f.BasicFooter}.${f.BasicFooter} { display: none !important; }`);
 }
@@ -186,7 +215,7 @@ export function useMenus(on: boolean) {
     if (!on) return;
     const places: Array<[() => Document | null, () => string]> = [
       [() => windowDocument(MAIN_MENU), () => mainMenuCss() + footerCss()],
-      [() => windowDocument(QUICK_ACCESS), quickAccessCss],
+      [() => windowDocument(QUICK_ACCESS), () => quickAccessCss() + footerCss()],
       [mainDocument, contextMenuCss],
     ];
     const touched = new Set<Document>();
