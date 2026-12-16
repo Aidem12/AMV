@@ -42,6 +42,10 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual(merged["hide_quick"], ["5", "7"])
         self.assertEqual(merged["hide_main"], ["media", "power"])
 
+    def test_quick_plugins_keep_names(self):
+        value = settings.clean({"quick_plugins": ["MAKO - Frame Generation", "", "bad\nname", "MAKO - Frame Generation", 5]})
+        self.assertEqual(value["quick_plugins"], ["MAKO - Frame Generation"])
+
     def test_merge_changes_one_item(self):
         value = settings.merge(settings.default(), {"top": {"wifi": False}})
         self.assertFalse(value["top"]["wifi"])

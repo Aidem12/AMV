@@ -1,6 +1,7 @@
 import { Router } from "@decky/ui";
 import { useEffect } from "react";
 import { useEntries } from "./entries";
+import { usePluginTabs } from "./quicktabs";
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, modules, placeSheet, removeSheet, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
@@ -25,8 +26,11 @@ const DEEPER = "background: rgba(28, 30, 34, .88) !important;";
 const RUNNING = "data-amv-running";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
-const PILL = "background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45) !important;";
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
+// As in Waves: the selection is the icon and the words lighting up and leaning in, no box around them.
+const DIM = "color: rgba(255, 255, 255, .6) !important;";
+const MOVE = `transition: color .2s ease, transform .25s ${EASE}, filter .2s ease;`;
+const LIT = "color: #fff !important; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6));";
 const STAGGER = Array.from({ length: 12 }, (_, index) => index);
 
 const KEYFRAMES = `
@@ -44,10 +48,12 @@ export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
 .${c.Menu} { ${GLASS} border-right: 1px solid ${LINE} !important; box-shadow: none !important; ${SHADOW} }
 .${c.Menu}:has(.${c.RunningAppIcon}) { ${DEEP} }
-.${c.Item} { border-radius: 12px; margin: 0 10px; transition: background .2s ease, box-shadow .2s ease; }
-.${c.Item}.${c.Active}:not(.gpfocus) { background: transparent !important; }
-.${c.Item}.gpfocus { ${PILL} animation: none !important; }
-.${c.Item}.gpfocus .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemLabel} { font-weight: 700; color: #fff; }
+.${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
+.${c.Item} .${c.ItemLabel}, .${c.Item} .${c.ItemIcon} { ${DIM} ${MOVE} }
+.${c.Item} .${c.ItemIcon} svg { fill: currentColor; }
+.${c.Item}.${c.Active} .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemIcon} { color: rgba(255, 255, 255, .9) !important; }
+.${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; font-weight: 700; transform: translateX(4px); }
+.${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: translateX(4px) scale(1.12); }
 .${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}
@@ -55,8 +61,8 @@ ${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} }` : ""}
 ${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !important; background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.NavigationColumn}::before { display: none !important; }` : ""}
 ${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}
-${c.NavigationMenuItem ? `.${c.NavigationMenuItem} { border-radius: 12px; margin: 0 10px; width: auto !important; transition: background .2s ease, box-shadow .2s ease; }
-.${c.NavigationMenuItem}.gpfocus { ${PILL} animation: none !important; font-weight: 700; }` : ""}
+${c.NavigationMenuItem ? `.${c.NavigationMenuItem}, .${c.NavigationMenuItem}.gpfocus { background: transparent !important; box-shadow: none !important; animation: none !important; ${DIM} ${MOVE} }
+.${c.NavigationMenuItem}.gpfocus { color: #fff !important; font-weight: 700; transform: translateX(4px); }` : ""}
 ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linear-gradient(90deg, transparent, ${LINE}, transparent) !important; }` : ""}`);
   return css ? css + KEYFRAMES : "";
 }
@@ -67,13 +73,15 @@ export function quickAccessCss(): string {
 body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} }
 .${c.QuickAccessMenu} .${c.Title} { background: transparent !important; }
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
-.${c.Tab} { border-radius: 12px; transition: background .2s ease, box-shadow .2s ease; }
-.${c.Tab}.${c.Selected} { ${PILL} }
-.${c.Tab}.gpfocus:not(.${c.Selected}) { background: rgba(255, 255, 255, .12) !important; }
+.${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
+.${c.Tab} { color: rgba(255, 255, 255, .55) !important; ${MOVE} }
+.${c.Tab} svg { fill: currentColor; }
+.${c.Tab}.${c.Selected} { color: rgba(255, 255, 255, .92) !important; }
+.${c.Tab}.gpfocus { color: #fff !important; transform: scale(1.15); ${LIT} }
 .${c.Tab} { animation: amv-tab-in .35s ${EASE} both; }
 .${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: #fff !important;
-  border: 1px solid ${LINE} !important; transition: background .2s ease, box-shadow .2s ease; }
-.${c.QuickAccessMenu} .DialogButton.gpfocus { ${PILL} color: #fff !important; }`);
+  border: none !important; box-shadow: none !important; transition: background .2s ease; }
+.${c.QuickAccessMenu} .DialogButton.gpfocus { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }`);
   return css ? css + KEYFRAMES : "";
 }
 
@@ -124,5 +132,6 @@ export function Menus() {
   const off = safety.useOff("menus");
   useMenus(settings.enabled && settings.menus && !off);
   useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
+  usePluginTabs(settings.enabled && !off, settings.quick_plugins);
   return null;
 }

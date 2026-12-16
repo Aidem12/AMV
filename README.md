@@ -19,18 +19,20 @@ aside while the search is in use, a side menu is open or the volume popup shows.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
-- The selection is a translucent white pill with a fine light ring; the current page keeps a white mark.
+- The selection is the icon and the words lighting up and leaning in (as in Waves), with no box around
+  them; the current page keeps a white mark.
 - The STEAM menu's options slide in one after another each time it opens.
 - With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
   own menu (resume, controller, notes, recordings, exit) is the same grey as the STEAM menu.
 - Entries of both menus can be hidden from AMV's panel ("Menu options", folded away until opened). The
   gamepad skips hidden entries. The running game and Decky's tab are never hidden.
+- Any Decky plugin can also get a Quick Access tab of its own, next to Steam's, from the same section.
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
 - Home, in two parts: first the selected game's art fills the whole screen, with a row of games low on
-  the screen (3:4 capsules with room between them) and the game's logo above it (its name when it has no
-  logo), as on a console; going down reaches Steam's news / friends / recommended tabs. The button legend
+  the screen (with room between the capsules) and the game's logo centred above it (its name when it has
+  no logo), as on a console; going down reaches Steam's news / friends / recommended tabs. The button legend
   is left out on the home screen.
 - Game page, in two parts as well: the art fills the screen with the logo, and Play, the controller and
   the game settings along the bottom; going down reaches activity / your stuff / community / info. Play is
@@ -39,7 +41,7 @@ aside while the search is in use, a side menu is open or the volume popup shows.
 
 Each part has its own switch in AMV's panel.
 
-Coming next: plugin shortcuts mixed with Steam's options in the side menus, and reordering them.
+Coming next: plugin shortcuts in the STEAM menu, and reordering entries.
 
 ## How it stays safe
 

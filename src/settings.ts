@@ -10,6 +10,7 @@ export const DEFAULTS: Settings = {
   pages: true,
   hide_main: [],
   hide_quick: [],
+  quick_plugins: [],
   top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
 };
 

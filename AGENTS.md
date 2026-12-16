@@ -30,6 +30,8 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - `src/menus.ts`: glass for the STEAM and Quick Access menu windows.
 - `src/entries.ts`: hides chosen menu entries (Steam's own keys / tab ids) and makes the gamepad skip
   them by wrapping the nav node `GetFocusable` while AMV runs.
+- `src/quicktabs.tsx`: chosen plugins as Quick Access tabs, added to Steam's tab list through a wrapper
+  around Decky's `tabsHook.render` (removed, with the tabs, when AMV stops).
 - `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.

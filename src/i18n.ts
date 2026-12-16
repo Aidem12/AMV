@@ -18,6 +18,7 @@ const en = {
   menuEntries: "Menu options",
   steamMenu: "STEAM menu",
   quickAccess: "Quick Access",
+  quickPlugins: "Plugins in Quick Access",
   main: {
     home: "Home", library: "Library", store: "Store", chat: "Friends & chat",
     media: "Media", downloads: "Downloads", settings: "Settings", power: "Power",
@@ -45,6 +46,7 @@ const es: typeof en = {
   menuEntries: "Opciones de los menús",
   steamMenu: "Menú STEAM",
   quickAccess: "Acceso rápido",
+  quickPlugins: "Plugins en acceso rápido",
   main: {
     home: "Inicio", library: "Biblioteca", store: "Tienda", chat: "Amigos y chat",
     media: "Multimedia", downloads: "Descargas", settings: "Configuraciones", power: "Encender/Apagar",

@@ -6,6 +6,7 @@ import { TOP_ITEMS, TopItem } from "./api";
 import { strings } from "./i18n";
 import { MAIN_ENTRIES, QUICK_ENTRIES, releaseFocus } from "./entries";
 import { Menus } from "./menus";
+import { pluginNames, releaseTabs } from "./quicktabs";
 import { Pages } from "./pages";
 import { safety } from "./safety";
 import { loadSettings, updateSettings, useSettings } from "./settings";
@@ -26,6 +27,11 @@ function MenuEntries() {
     void updateSettings({ [list]: visible ? current : [...current, key] });
   };
   const hidden = settings.hide_main.length + settings.hide_quick.length;
+  const plugins = open ? pluginNames() : [];
+  const togglePlugin = (name: string, on: boolean) => {
+    const current = settings.quick_plugins.filter(item => item !== name);
+    void updateSettings({ quick_plugins: on ? [...current, name] : current });
+  };
   return <PanelSection>
     <PanelSectionRow>
       <ButtonItem layout="below" onClick={() => setOpen(!open)}>
@@ -45,6 +51,11 @@ function MenuEntries() {
       {QUICK_ENTRIES.map(key => <PanelSectionRow key={`q-${key}`}>
         <ToggleField label={t.quick[key] ?? key} checked={!settings.hide_quick.includes(key)}
           onChange={visible => toggle("hide_quick", key, visible)} />
+      </PanelSectionRow>)}
+      {plugins.length > 0 && <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.quickPlugins}</div></PanelSectionRow>}
+      {plugins.map(name => <PanelSectionRow key={`p-${name}`}>
+        <ToggleField label={name} checked={settings.quick_plugins.includes(name)}
+          onChange={on => togglePlugin(name, on)} />
       </PanelSectionRow>)}
     </>}
   </PanelSection>;
@@ -119,6 +130,7 @@ export default definePlugin(() => {
       // Steam's own look comes back even if a piece did not get the chance to clean up.
       removeEverything();
       releaseFocus();
+      releaseTabs();
     },
   };
 });

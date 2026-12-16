@@ -12,6 +12,8 @@ TOP_ITEMS = ("clock", "battery", "wifi", "waves", "avatar")
 ENTRY = re.compile(r"^[a-z0-9_]{1,24}$")
 MAX_ENTRIES = 32
 LISTS = ("hide_main", "hide_quick")
+# Plugins shown as Quick Access tabs, by their name as Decky lists them.
+PLUGIN = re.compile(r"^[^\x00-\x1f]{1,64}$")
 
 
 def default():
@@ -24,6 +26,7 @@ def default():
         "pages": True,
         "hide_main": [],
         "hide_quick": [],
+        "quick_plugins": [],
         "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
     }
 
@@ -32,12 +35,12 @@ def _flag(value, fallback):
     return value if isinstance(value, bool) else fallback
 
 
-def _entries(value):
+def _entries(value, pattern=ENTRY):
     if not isinstance(value, list):
         return []
     kept = []
     for item in value:
-        if isinstance(item, str) and ENTRY.match(item) and item not in kept:
+        if isinstance(item, str) and pattern.match(item) and item not in kept:
             kept.append(item)
     return kept[:MAX_ENTRIES]
 
@@ -50,6 +53,7 @@ def clean(data):
         settings[key] = _flag(data.get(key), settings[key])
     for key in LISTS:
         settings[key] = _entries(data.get(key))
+    settings["quick_plugins"] = _entries(data.get("quick_plugins"), PLUGIN)
     top = data.get("top")
     if isinstance(top, dict):
         for key in TOP_ITEMS:
