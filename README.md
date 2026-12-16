@@ -23,7 +23,10 @@ format, family view, a connection warning, voice chat, unread chats, the profile
 round spot just left of AMV's. On home, Up from the games goes to the bar (the song first); Left and Right
 move along every button there, Steam's included, A presses the chosen one and Down or B return to the
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
-show AMV's bar instead of Steam's.
+show AMV's bar instead of Steam's (without the search, and without the game's icon, which the STEAM menu
+already shows at its top). Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
+open or close their room as they appear or leave, so the others glide over instead of jumping; the clock
+rolls to each new minute.
 The song shows on the home screen only, and steps aside while a side menu or an options menu is open or
 the volume popup shows.
 
@@ -31,7 +34,8 @@ the volume popup shows.
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
 - The selection works like Apple's focus: the chosen option brightens and swells a little in place with
   a soft spring and its icon glows; nothing slides sideways and there is no box around it.
-- With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
+- With a game running both side menus are the same height and glass, from the top of the screen to the
+  bottom; the game's
   own menu (resume, controller, notes, recordings, exit) is a rounded card of the same grey, lined up
   with the STEAM menu. The game's icon there has rounded corners and, when chosen, a ring and soft light
   that follow them.

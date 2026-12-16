@@ -27,23 +27,23 @@ export const BAR_EDGE = 16;
  * The rule that hides the Steam items AMV replaces and keeps `room` pixels for AMV's items at the end of
  * the bar (empty when Steam's header is not recognised).
  */
-export function headerCss(top: TopChoice, room: number): string {
+export function headerCss(top: TopChoice, room: number, side = false): string {
   return rules(headers(), classes => {
     const list = replaced(classes, top);
     if (!list.length) return "";
     return `${list.join(",\n")} { display: none !important; }
 .${classes.Header}::after { content: ""; flex: none; width: ${Math.max(0, Math.round(room + BAR_GAP + BAR_EDGE))}px; }
-${searchCss(classes)}`;
+${searchCss(classes, side)}`;
   });
 }
 
 /**
- * On home the game search is left out of the bar (the library and other pages keep it). Steam's bell and
+ * On home and in the side menus' bars the game search is left out (the library and other pages keep it). Steam's bell and
  * download icon are left out everywhere: AMV draws its own, the bell only while there are notifications
  * not yet seen and the game being downloaded with its progress. The band Steam lays behind the bar while
  * a menu is open or the bar is chosen stays clear.
  */
-function searchCss(classes: ClassModule): string {
+function searchCss(classes: ClassModule, side: boolean): string {
   const search = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
   const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
   const download = classes.HeaderDownloadContainer
@@ -55,6 +55,8 @@ function searchCss(classes: ClassModule): string {
   const band = classes.OverrideHeaderBackground ? `.${classes.Header}.${classes.OverrideHeaderBackground}` : `.${classes.Header}`;
   return [
     search && home && `body:has(${home}) .${classes.Header} ${search} { display: none !important; }`,
+    // Over a game the side menus draw their own bar, where the search has nothing to do.
+    search && side && `.${classes.Header} ${search} { display: none !important; }`,
     search && `.${classes.Header} ${search} { max-width: min(340px, 40vw) !important; margin-right: auto !important; }`,
     steamItemsCss(classes),
     bell && `${bell} { display: none !important; }`,
@@ -73,7 +75,9 @@ ${band}::before, .${classes.Header}::before { background: transparent !important
  */
 function steamItemsCss(classes: ClassModule): string {
   const item = `.${classes.Header} .${classes.HeaderItem}`;
-  return `${item} { position: relative; background: transparent !important; box-shadow: none !important; }
+  return `${item} { position: relative; background: transparent !important; box-shadow: none !important;
+  animation: amv-steam-in .45s cubic-bezier(.34, 1.36, .64, 1) backwards; }
+@keyframes amv-steam-in { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
 ${item}::before { content: ""; position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px;
   border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.6); background: rgba(255, 255, 255, .18);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transition: opacity .2s ease, transform .35s cubic-bezier(.34, 1.36, .64, 1); }

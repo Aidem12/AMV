@@ -185,12 +185,16 @@ export function pagesCss(): string {
       ${image}${off} { animation: amv-art-out .45s ease both !important; }`),
     `@keyframes amv-art-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
     @keyframes amv-art-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.01); } }`,
-    // Capsules on home keep Steam's size and shape, with room between them.
+    // Capsules on home keep Steam's size and shape, with room between them. The art fills the whole
+    // capsule (the wide one was a few pixels short, which left a gap inside the ring at the bottom).
     rule([pick(item, "LibraryItemBox"), pick(item, "InRecentGames"), pick(item, "Portrait")], (b, r, p) => `
       ${b}${r} { width: calc(100% - 14px) !important; margin-left: 7px !important; }
       ${b}${r}${p} { height: 100% !important; }
-      ${b}${r}${p} > div:first-child { height: 100% !important; padding-top: 0 !important; }
-      ${b}${r}${p} img { height: 100% !important; object-fit: cover !important; }`),
+      ${b}${r} > div:first-child { height: 100% !important; padding-top: 0 !important; }
+      ${b}${r} img { height: 100% !important; width: 100% !important; object-fit: cover !important; }`),
+    // The line Steam draws after the featured game becomes a soft one that fades at both ends.
+    rule([pick(carousel, "FeaturedSeparator")], s => `${s} { background: linear-gradient(180deg, transparent, rgba(255, 255, 255, .28), transparent) !important;
+      width: 1px !important; border: none !important; box-shadow: none !important; }`),
     rule([pick(recent, "RecentGamesHeader")], h => `${h} { display: none !important; }`),
     // The button legend at the bottom is left out everywhere (the buttons work the same), which leaves
     // the room to the games.

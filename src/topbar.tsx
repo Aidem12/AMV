@@ -1,5 +1,5 @@
 import { Navigation, QuickAccessTab, Router } from "@decky/ui";
-import { CSSProperties, Component, ReactNode, useEffect, useRef, useState } from "react";
+import { CSSProperties, Component, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NAV_ATTRIBUTE, useBarNav } from "./barnav";
 import { createPortal } from "react-dom";
 import { brightnessAt, shadeFor } from "./contrast";
@@ -17,18 +17,31 @@ const HIDE_KEY = "header";
 
 type Spot = Place & { contrast: number | null };
 
-/** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
-let barWidth = 0;
+// How wide AMV's items are in each window, and who to tell when that changes: Steam's bar keeps exactly
+// that room, following AMV's items frame by frame while one slides in or out.
+const barWidths = new WeakMap<Document, number>();
+const widthWatchers = new Map<Document, () => void>();
 
-function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean): Spot | null {
+function setBarWidth(document: Document, width: number) {
+  if (barWidths.get(document) === width) return;
+  barWidths.set(document, width);
+  widthWatchers.get(document)?.();
+}
+
+/** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
+function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean, side: boolean): Spot | null {
   const [place, setPlace] = useState<Spot | null>(null);
   const { clock, battery, wifi, avatar } = top;
   useEffect(() => {
     const choice = { clock, battery, wifi, avatar };
     let last = "";
+    const room = () => headerCss(choice, barWidths.get(document) ?? 0, side);
+    widthWatchers.set(document, () => {
+      try { if (last) placeSheet(document, HIDE_KEY, room()); } catch { /* the next look puts it right */ }
+    });
     const look = () => {
       try {
-        const css = headerCss(choice, barWidth);
+        const css = room();
         const found = css ? findPlace(document, choice) : null;
         if (!found) {
           removeSheet(document, HIDE_KEY);
@@ -51,9 +64,10 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     const timer = setInterval(look, LOOK_MS);
     return () => {
       clearInterval(timer);
+      widthWatchers.delete(document);
       removeSheet(document, HIDE_KEY);
     };
-  }, [document, clock, battery, wifi, avatar, autoContrast]);
+  }, [document, clock, battery, wifi, avatar, autoContrast, side]);
   return place;
 }
 
@@ -191,9 +205,38 @@ function WifiIcon() {
   </svg>;
 }
 
+const SLOT_IN = { duration: 420, easing: "cubic-bezier(.34, 1.36, .64, 1)" };
+const SLOT_OUT = { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)" };
+const BAR_SPACING = 18;
+
+/**
+ * An item of the bar that comes and goes (the download, the open game, the bell, Wi-Fi). It opens its room
+ * as it appears and closes it as it leaves, so the items beside it glide over instead of jumping; it
+ * fades and scales at the same time. Leaving, it keeps showing what it last showed until it is gone.
+ */
+function Slot({ show, children }: { show: boolean; children: ReactNode }) {
+  const [present, setPresent] = useState(show);
+  const shown = useRef<ReactNode>(children);
+  const element = useRef<HTMLSpanElement | null>(null);
+  if (show) shown.current = children;
+  useEffect(() => { if (show) setPresent(true); }, [show]);
+  useLayoutEffect(() => {
+    const slot = element.current;
+    if (!slot?.animate) { if (!show) setPresent(false); return; }
+    const width = `${slot.scrollWidth}px`;
+    const open = { width, marginRight: "0px", opacity: 1, transform: "none" };
+    const closed = { width: "0px", marginRight: `-${BAR_SPACING}px`, opacity: 0, transform: "scale(.5)" };
+    const animation = show ? slot.animate([closed, open], SLOT_IN) : slot.animate([open, closed], { ...SLOT_OUT, fill: "forwards" });
+    if (!show) animation.onfinish = () => setPresent(false);
+    return () => animation.cancel();
+  }, [show]);
+  if (!show && !present) return null;
+  return <span ref={element} className={`amv-slot ${show ? "" : "amv-leaving"}`}>{shown.current}</span>;
+}
+
 function Bar({ document, main }: { document: Document; main: boolean }) {
   const settings = useSettings();
-  const place = useStatusPlace(document, settings.top, settings.auto_contrast);
+  const place = useStatusPlace(document, settings.top, settings.auto_contrast, !main);
   const battery = useBattery();
   const online = useOnline();
   const now = useClock();
@@ -209,8 +252,8 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
   useEffect(() => {
     const element = bar.current;
     const observer = element && typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver(() => { barWidth = element.offsetWidth; }) : null;
-    if (element) { barWidth = element.offsetWidth; observer?.observe(element); }
+      ? new ResizeObserver(() => setBarWidth(document, element.offsetWidth)) : null;
+    if (element) { setBarWidth(document, element.offsetWidth); observer?.observe(element); }
     return () => observer?.disconnect();
   });
   if (!place) return null;
@@ -238,13 +281,22 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
     </div>}
     <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
-      {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
-      {top.game && running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
-        onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
-      {unseen > 0 && <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
-        onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>}
-      {top.wifi && online && <button className="amv-item amv-press amv-wifi" {...{ [NAV_ATTRIBUTE]: "" }}
-        onClick={() => pressSteam(document, "WirelessIcon")} aria-label="Wi-Fi"><WifiIcon /></button>}
+      <Slot show={!!download}>
+        {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
+      </Slot>
+      {/* The side menus already show the open game at their top: their bar leaves it out. */}
+      <Slot show={main && top.game && !!running}>
+        {running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
+          onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
+      </Slot>
+      <Slot show={unseen > 0}>
+        <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
+          onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>
+      </Slot>
+      <Slot show={top.wifi && online}>
+        <button className="amv-item amv-press amv-wifi" {...{ [NAV_ATTRIBUTE]: "" }}
+          onClick={() => pressSteam(document, "WirelessIcon")} aria-label="Wi-Fi"><WifiIcon /></button>
+      </Slot>
       {top.battery && battery && <button className={`amv-item amv-battery ${low ? "amv-low" : ""} ${battery.charging ? "amv-charging" : ""}`}
         {...{ [NAV_ATTRIBUTE]: "" }} onClick={tapBattery} aria-label={`${Math.round(battery.level * 100)}%`}>
         {(settings.battery_percent || remaining) && <span key={remaining ? "time" : "level"} className="amv-swap">
@@ -254,7 +306,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
       </button>}
       {(top.clock || top.date) && <span className="amv-item amv-clock">
         {top.date && <span className="amv-date">{formatDate(now)}</span>}
-        {top.clock && formatClock(now)}
+        {top.clock && <span key={formatClock(now)} className="amv-swap">{formatClock(now)}</span>}
       </span>}
     </div>
   </>;

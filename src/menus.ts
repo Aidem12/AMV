@@ -20,7 +20,9 @@ const CHECK_MS = 2000;
 // Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
 // so with a game running the glass is deeper.
 const GLASS = "background-color: rgba(24, 26, 30, .5) !important;";
-const DEEP = "background-color: rgba(30, 32, 36, .8) !important;";
+// Over a game the STEAM menu's window is drawn more solidly than Quick Access's; this lighter tone makes
+// both side menus look the same glass.
+const LEFT_OVER_GAME = "background-color: rgba(26, 28, 32, .55) !important;";
 // Steam composites the Quick Access window over a running game more lightly than the STEAM menu, so it
 // needs a deeper tone to read the same over a white page.
 const DEEPER = "background-color: rgba(28, 30, 34, .88) !important;";
@@ -64,7 +66,7 @@ ${row}.gpfocus .${c.RunningAppIcon} { box-shadow: 0 0 0 1.5px rgba(255, 255, 255
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
 .${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
-.${c.Menu}:has(.${c.RunningAppIcon}) { ${DEEP} }
+.${c.Menu}:has(.${c.RunningAppIcon}) { ${LEFT_OVER_GAME} }
 .${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
 .${c.Item} { max-width: 100% !important; box-sizing: border-box !important; padding-left: 16px !important; padding-right: 12px !important; }
 .${c.Item} .${c.ItemLabel} { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
@@ -79,8 +81,10 @@ ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
-${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} background-image: none !important; ${CARD} overflow: hidden !important;
-  max-width: calc(100vw - 240px) !important; }` : ""}
+${c.ScrollMask ? `.${c.ScrollMask} { ${LEFT_OVER_GAME} background-image: none !important; ${CARD} overflow: hidden !important;
+  max-width: calc(100vw - 240px) !important; }
+body[${RUNNING}] .${c.Menu}, body[${RUNNING}] .${c.ScrollMask} { margin-top: 0 !important; margin-bottom: 0 !important;
+  height: 100vh !important; max-height: 100vh !important; }` : ""}
 ${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !important; background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.NavigationColumn}::before { display: none !important; }` : ""}
 ${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}

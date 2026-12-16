@@ -59,7 +59,7 @@ function buttons(document: Document): HTMLElement[] {
     .filter(element => {
       const rect = element.getBoundingClientRect();
       const style = document.defaultView?.getComputedStyle(element.closest(".amv-chip, .amv-bar") ?? element);
-      return rect.width > 0 && rect.height > 0 && style?.opacity !== "0";
+      return rect.width > 0 && rect.height > 0 && style?.opacity !== "0" && !element.closest(".amv-leaving");
     })
     .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
 }
