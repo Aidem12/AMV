@@ -63,6 +63,8 @@ export function pagesCss(): string {
     rule([pick(recent, "RecentGamesBackgroundContainer"), pick(recent, "RecentGamesBackgroundImages")], (c, i) =>
       `${c}, ${i} { height: 100% !important; } ${i} > *, ${i} img { height: 100% !important; object-fit: cover; }`),
     rule([pick(recent, "RecentGamesHeader")], h => `${h} { display: none !important; }`),
+    // …and so is the button legend at the bottom (the buttons work the same without it).
+    rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
     rule([pick(footer, "BasicFooter")], f => `${f} { background: linear-gradient(to top, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)) !important; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }`),

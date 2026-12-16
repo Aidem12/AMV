@@ -21,11 +21,13 @@ Steam keeps the search field open (library, store…) the field starts after the
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
 - The selection is a translucent white pill with a fine light ring; the current page keeps a white mark.
 - The STEAM menu's options slide in one after another each time it opens.
+- With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
+  own menu (resume, controller, notes, recordings, exit) matches the STEAM menu.
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
 - Home: the recent games sit at the bottom and the selected game's art fills the screen behind them; the
-  news / friends / recommended tabs are left out.
+  news / friends / recommended tabs and the button legend are left out.
 - Game page: Play is a white pill (the only solid white element), the other buttons and sections are glass.
 - The search field floats as a glass pill and the footer fades instead of a dark strip.
 

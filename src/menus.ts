@@ -12,7 +12,12 @@ import { useSettings } from "./settings";
 
 const KEY = "menus";
 const CHECK_MS = 2000;
-const GLASS = "background: rgba(10, 10, 12, .28) !important;";
+// Over Steam's own pages the menus are very clear (Steam already blurs and darkens the page behind them).
+// Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
+// so with a game running the glass is deeper.
+const GLASS = "background: rgba(10, 10, 12, .38) !important;";
+const DEEP = "background: rgba(10, 10, 12, .66) !important;";
+const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
 const PILL = "background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45) !important;";
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
@@ -31,20 +36,26 @@ ${STAGGER.map(i => `${items}:nth-child(${i + 1}) { animation-delay: ${i * 22}ms;
 
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
-.${c.Menu} { ${GLASS} border-right: 1px solid ${LINE} !important; box-shadow: none !important; }
+.${c.Menu} { ${GLASS} border-right: 1px solid ${LINE} !important; box-shadow: none !important; ${SHADOW} }
+.${c.Menu}:has(.${c.RunningAppIcon}) { ${DEEP} }
 .${c.Item} { border-radius: 12px; margin: 0 10px; transition: background .2s ease, box-shadow .2s ease; }
 .${c.Item}.${c.Active}:not(.gpfocus) { background: transparent !important; }
 .${c.Item}.gpfocus { ${PILL} animation: none !important; }
 .${c.Item}.gpfocus .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemLabel} { font-weight: 700; color: #fff; }
 .${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
-${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}`);
+${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}
+${c.NavigationColumn ? `.${c.NavigationColumn} { ${DEEP} background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }` : ""}
+${c.AppColumn ? `.${c.AppColumn} { background: rgba(10, 10, 12, .78) !important; }` : ""}
+${c.NavigationMenuItem ? `.${c.NavigationMenuItem} { border-radius: 12px; margin: 0 10px; width: auto !important; transition: background .2s ease, box-shadow .2s ease; }
+.${c.NavigationMenuItem}.gpfocus { ${PILL} animation: none !important; font-weight: 700; }` : ""}
+${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linear-gradient(90deg, transparent, ${LINE}, transparent) !important; }` : ""}`);
   return css ? css + KEYFRAMES : "";
 }
 
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
-.${c.QuickAccessMenu} { ${GLASS} border-left: 1px solid ${LINE} !important; }
+.${c.QuickAccessMenu} { background: rgba(10, 10, 12, .55) !important; border-left: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.QuickAccessMenu} .${c.Title} { background: transparent !important; }
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
 .${c.Tab} { border-radius: 12px; transition: background .2s ease, box-shadow .2s ease; }
