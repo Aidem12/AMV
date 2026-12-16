@@ -22,19 +22,24 @@ aside while the search is in use, a side menu is open or the volume popup shows.
 - The selection is a translucent white pill with a fine light ring; the current page keeps a white mark.
 - The STEAM menu's options slide in one after another each time it opens.
 - With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
-  own menu (resume, controller, notes, recordings, exit) matches the STEAM menu.
+  own menu (resume, controller, notes, recordings, exit) is the same grey as the STEAM menu.
+- Entries of both menus can be hidden from AMV's panel ("Menu options", folded away until opened). The
+  gamepad skips hidden entries. The running game and Decky's tab are never hidden.
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
-- Home, in two parts: first the selected game's art fills the screen, with a smaller row of games low on
-  the screen and the game's name large above it (as on a console); going down reaches Steam's news /
-  friends / recommended tabs. The button legend is left out on the home screen.
-- Game page: Play is a white pill (the only solid white element), the other buttons and sections are glass.
+- Home, in two parts: first the selected game's art fills the whole screen, with a row of games low on
+  the screen (3:4 capsules with room between them) and the game's logo above it (its name when it has no
+  logo), as on a console; going down reaches Steam's news / friends / recommended tabs. The button legend
+  is left out on the home screen.
+- Game page, in two parts as well: the art fills the screen with the logo, and Play, the controller and
+  the game settings along the bottom; going down reaches activity / your stuff / community / info. Play is
+  a white pill (the only solid white element), the other buttons and sections are glass.
 - The search field floats as a glass pill and the footer fades instead of a dark strip.
 
 Each part has its own switch in AMV's panel.
 
-Coming next: arranging the side menus (plugins mixed with Steam's options).
+Coming next: plugin shortcuts mixed with Steam's options in the side menus, and reordering them.
 
 ## How it stays safe
 
@@ -45,6 +50,8 @@ Coming next: arranging the side menus (plugins mixed with Steam's options).
   When a name is not found, that rule is left out and that part keeps Steam's own look.
 - The STEAM and Quick Access menus are windows of their own; AMV reaches them through Steam's gamepad
   navigation trees and adds a style sheet to each, removed again when AMV stops.
+- To skip hidden menu entries, AMV wraps Steam's "can this take focus?" check while it runs and gives it
+  back untouched when it stops.
 - No network, no telemetry, no credentials. Settings are kept in Decky's settings folder.
 
 ## Build

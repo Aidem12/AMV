@@ -2,10 +2,16 @@
 so a damaged or older file never breaks the interface."""
 import json
 import os
+import re
 import tempfile
 
 # The pieces of the top bar that can be shown or hidden.
 TOP_ITEMS = ("clock", "battery", "wifi", "waves", "avatar")
+
+# Hidden menu entries are kept by Steam's own names for them (home, library… and tab numbers).
+ENTRY = re.compile(r"^[a-z0-9_]{1,24}$")
+MAX_ENTRIES = 32
+LISTS = ("hide_main", "hide_quick")
 
 
 def default():
@@ -16,6 +22,8 @@ def default():
         "battery_percent": True,
         "menus": True,
         "pages": True,
+        "hide_main": [],
+        "hide_quick": [],
         "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
     }
 
@@ -24,12 +32,24 @@ def _flag(value, fallback):
     return value if isinstance(value, bool) else fallback
 
 
+def _entries(value):
+    if not isinstance(value, list):
+        return []
+    kept = []
+    for item in value:
+        if isinstance(item, str) and ENTRY.match(item) and item not in kept:
+            kept.append(item)
+    return kept[:MAX_ENTRIES]
+
+
 def clean(data):
     settings = default()
     if not isinstance(data, dict):
         return settings
     for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent", "menus", "pages"):
         settings[key] = _flag(data.get(key), settings[key])
+    for key in LISTS:
+        settings[key] = _entries(data.get(key))
     top = data.get("top")
     if isinstance(top, dict):
         for key in TOP_ITEMS:

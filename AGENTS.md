@@ -15,7 +15,7 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   Steam can ship the same module twice under different hashes: cover every match.
 - Every Steam call is optional (`?.`, try/catch). A missing API hides one piece, never breaks the page.
 - Keep it light: no backdrop blur on large surfaces that repaint, only opacity/transform animations,
-  timers of one second or more.
+  timers of one second or more (exception: the home logo follower, one query every 200 ms).
 - Few words in the interface: the motion explains it.
 
 ## Layout
@@ -28,7 +28,9 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - `src/native.ts`: hides Steam's header items AMV replaces, finds their place, and says when the song
   chip steps aside (search, side menus, volume, any page but home).
 - `src/menus.ts`: glass for the STEAM and Quick Access menu windows.
-- `src/pages.ts`: the main window's look (capsules, home layout, game page, search, footer).
+- `src/entries.ts`: hides chosen menu entries (Steam's own keys / tab ids) and makes the gamepad skip
+  them by wrapping the nav node `GetFocusable` while AMV runs.
+- `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.
 - `src/system.ts`: battery, network and clock from `SteamClient.System`.

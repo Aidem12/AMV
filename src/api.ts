@@ -10,6 +10,8 @@ export type Settings = {
   battery_percent: boolean;
   menus: boolean;
   pages: boolean;
+  hide_main: string[];
+  hide_quick: string[];
   top: Record<TopItem, boolean>;
 };
 

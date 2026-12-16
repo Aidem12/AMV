@@ -33,6 +33,15 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(settings.default()["pages"])
         self.assertFalse(settings.clean({"pages": False})["pages"])
 
+    def test_hidden_entries_are_cleaned(self):
+        self.assertEqual(settings.default()["hide_main"], [])
+        value = settings.clean({"hide_main": ["media", "media", "Bad Key", 3, "power"], "hide_quick": "5"})
+        self.assertEqual(value["hide_main"], ["media", "power"])
+        self.assertEqual(value["hide_quick"], [])
+        merged = settings.merge(value, {"hide_quick": ["5", "7"]})
+        self.assertEqual(merged["hide_quick"], ["5", "7"])
+        self.assertEqual(merged["hide_main"], ["media", "power"])
+
     def test_merge_changes_one_item(self):
         value = settings.merge(settings.default(), {"top": {"wifi": False}})
         self.assertFalse(value["top"]["wifi"])

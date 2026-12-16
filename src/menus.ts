@@ -1,4 +1,6 @@
+import { Router } from "@decky/ui";
 import { useEffect } from "react";
+import { useEntries } from "./entries";
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, modules, placeSheet, removeSheet, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
@@ -17,6 +19,10 @@ const CHECK_MS = 2000;
 // so with a game running the glass is deeper.
 const GLASS = "background: rgba(24, 26, 30, .5) !important;";
 const DEEP = "background: rgba(30, 32, 36, .8) !important;";
+// Steam composites the Quick Access window over a running game more lightly than the STEAM menu, so it
+// needs a deeper tone to read the same over a white page.
+const DEEPER = "background: rgba(28, 30, 34, .88) !important;";
+const RUNNING = "data-amv-running";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
 const PILL = "background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45) !important;";
@@ -45,8 +51,10 @@ export function mainMenuCss(): string {
 .${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}
-${c.NavigationColumn ? `.${c.NavigationColumn} { ${DEEP} background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }` : ""}
-${c.AppColumn ? `.${c.AppColumn} { background: rgba(30, 32, 36, .84) !important; }` : ""}
+${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} }` : ""}
+${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !important; background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }
+.${c.NavigationColumn}::before { display: none !important; }` : ""}
+${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}
 ${c.NavigationMenuItem ? `.${c.NavigationMenuItem} { border-radius: 12px; margin: 0 10px; width: auto !important; transition: background .2s ease, box-shadow .2s ease; }
 .${c.NavigationMenuItem}.gpfocus { ${PILL} animation: none !important; font-weight: 700; }` : ""}
 ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linear-gradient(90deg, transparent, ${LINE}, transparent) !important; }` : ""}`);
@@ -56,6 +64,7 @@ ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linea
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
 .${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; border-left: 1px solid ${LINE} !important; ${SHADOW} }
+body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} }
 .${c.QuickAccessMenu} .${c.Title} { background: transparent !important; }
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
 .${c.Tab} { border-radius: 12px; transition: background .2s ease, box-shadow .2s ease; }
@@ -66,6 +75,10 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
   border: 1px solid ${LINE} !important; transition: background .2s ease, box-shadow .2s ease; }
 .${c.QuickAccessMenu} .DialogButton.gpfocus { ${PILL} color: #fff !important; }`);
   return css ? css + KEYFRAMES : "";
+}
+
+function gameRunning(): boolean {
+  try { return !!(Router as unknown as { MainRunningApp?: unknown })?.MainRunningApp; } catch { return false; }
 }
 
 /** Keeps the glass sheets in both menu windows while `on`; takes them out when it stops. */
@@ -82,6 +95,8 @@ export function useMenus(on: boolean) {
           if (!document || !text) continue;
           placeSheet(document, KEY, text);
           document.body?.setAttribute("data-amv-motion", "");
+          if (gameRunning()) document.body?.setAttribute(RUNNING, "");
+          else document.body?.removeAttribute(RUNNING);
           touched.add(document);
         }
       } catch (error) {
@@ -94,7 +109,10 @@ export function useMenus(on: boolean) {
       clearInterval(timer);
       for (const document of touched) {
         removeSheet(document, KEY);
-        try { document.body?.removeAttribute("data-amv-motion"); } catch { /* window gone */ }
+        try {
+          document.body?.removeAttribute("data-amv-motion");
+          document.body?.removeAttribute(RUNNING);
+        } catch { /* window gone */ }
       }
     };
   }, [on]);
@@ -105,5 +123,6 @@ export function Menus() {
   const settings = useSettings();
   const off = safety.useOff("menus");
   useMenus(settings.enabled && settings.menus && !off);
+  useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
   return null;
 }

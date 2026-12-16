@@ -12,6 +12,7 @@ import { classMap, findSP, getGamepadNavigationTrees } from "@decky/ui";
 // rule is written once per matching module.
 
 export const ROOT = "data-amv-root";
+const MARKS = ["data-amv-entry", "data-amv-hidden", "data-amv-logo", "data-amv-running", "data-amv-motion"];
 
 export type ClassModule = Record<string, string>;
 
@@ -82,6 +83,15 @@ export function removeSheet(document: Document | null | undefined, key: string) 
 /** Everything AMV added to every window goes away (used when the plugin stops). */
 export function removeEverything() {
   for (const document of [mainDocument(), windowDocument(MAIN_MENU), windowDocument(QUICK_ACCESS)]) {
-    try { document?.querySelectorAll(`[${ROOT}]`).forEach(element => element.remove()); } catch { /* window gone */ }
+    try {
+      document?.querySelectorAll(`[${ROOT}]`).forEach(element => element.remove());
+      // Marks AMV leaves on Steam's own elements.
+      for (const mark of MARKS) {
+        document?.querySelectorAll(`[${mark}]`).forEach(element => element.removeAttribute(mark));
+      }
+      document?.querySelectorAll(`[style*="--amv-"]`).forEach(element => {
+        (element as HTMLElement).style.removeProperty("--amv-logo");
+      });
+    } catch { /* window gone */ }
   }
 }

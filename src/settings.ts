@@ -8,6 +8,8 @@ export const DEFAULTS: Settings = {
   battery_percent: true,
   menus: true,
   pages: true,
+  hide_main: [],
+  hide_quick: [],
   top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
 };
 

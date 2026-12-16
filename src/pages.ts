@@ -17,6 +17,40 @@ const SOFT = "background: rgba(255, 255, 255, .12) !important; box-shadow: inset
 
 let cached = "";
 
+// The logo of the selected game is shown in place of its name: the name stays in the page (for
+// screen readers) but is drawn transparent, with the logo behind it. A game without a logo, or whose
+// logo does not load, keeps its name.
+const LOGO = "data-amv-logo";
+const LOGO_MS = 200;
+type Overview = object;
+type AppStore = { GetAppOverviewByAppID(id: number): Overview | null; GetCustomLogoImageURLs(app: Overview): string[] };
+const logos = new Map<string, string | null>();
+const loading = new Set<string>();
+
+function logoUrl(id: string): string {
+  try {
+    const store = (globalThis as unknown as { appStore?: AppStore }).appStore;
+    const app = store?.GetAppOverviewByAppID(Number(id));
+    const custom = app ? store?.GetCustomLogoImageURLs(app)?.[0] : undefined;
+    if (custom) return custom;
+  } catch { /* Steam's store changed: the library asset below is still tried */ }
+  return `/assets/${id}/logo.png`;
+}
+
+/** The logo for `id` once known to load (null when there is none); undefined while finding out. */
+function knownLogo(document: Document, id: string): string | null | undefined {
+  if (logos.has(id)) return logos.get(id);
+  if (!loading.has(id)) {
+    loading.add(id);
+    const url = logoUrl(id);
+    const probe = document.createElement("img");
+    probe.onload = () => { loading.delete(id); logos.set(id, probe.naturalWidth > 1 ? url : null); };
+    probe.onerror = () => { loading.delete(id); logos.set(id, null); };
+    probe.src = url;
+  }
+  return undefined;
+}
+
 /** Steam's style modules do not change while it runs, so the sheet is built once. */
 function sheet(): string {
   return cached || (cached = pagesCss());
@@ -39,6 +73,9 @@ export function pagesCss(): string {
   const box = pick(capsule, "LibraryItemBox");
   const home = modules("RecentSection", "TabbedContent");
   const recent = modules("RecentGamesContainer", "RecentGamesInnerContainer", "RecentGamesBackgroundImages");
+  const item = modules("LibraryItemBox", "Portrait", "InRecentGames");
+  const hero = modules("TopCapsule", "ImgSrc", "TitleLogo");
+  const app = modules("PlaySection", "AppDetailsRoot");
 
   return [
     rule([pick(search, "SearchAndTitleContainer")], c => `${c} { background: transparent !important; } ${c} svg { color: #fff !important; fill: #fff; }`),
@@ -51,7 +88,8 @@ export function pagesCss(): string {
       ${b} img { border-radius: 14px !important; }
       ${b}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; }`),
     rule([box, pick(art, "Container")], (b, c) => `${b} ${c} { border-radius: 14px !important; overflow: hidden; }`),
-    rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { border-radius: 40px !important; }`),
+    // Steam's glow under the selected game is clipped by the row and drew a band across the art.
+    rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { display: none !important; }`),
     rule([pick(capsule, "AppPortraitBanner")], b => `${b} { background: rgba(255, 255, 255, .22) !important; backdrop-filter: blur(12px);
       box-shadow: none !important; border-radius: 0 0 10px 10px; color: #fff !important; }`),
     // Home, in two parts. The first fills the screen: the selected game's art behind, a smaller row of
@@ -62,7 +100,17 @@ export function pagesCss(): string {
     rule([pick(recent, "RecentGamesContainer")], c => `${c} { height: 100vh !important; box-sizing: border-box; display: flex;
       flex-direction: column; justify-content: flex-end; padding-bottom: 44px !important; }`),
     rule([pick(recent, "RecentGamesBackgroundContainer"), pick(recent, "RecentGamesBackgroundImages")], (c, i) =>
-      `${c}, ${i} { height: 100% !important; } ${i} > *, ${i} img { height: 100% !important; object-fit: cover; }`),
+      `${c}, ${i} { height: 100% !important; -webkit-mask-image: none !important; mask-image: none !important; }
+      ${i} > *, ${i} img { height: 100% !important; object-fit: cover; }
+      ${c}::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(180deg, rgba(0, 0, 0, .25) 0, transparent 25%, transparent 45%, rgba(6, 7, 9, .7) 100%); }`),
+    rule([pick(recent, "RecentGamesBackgroundImage")], i => `${i} { filter: brightness(.72) !important; }`),
+    // Capsules on home: a little wider than tall-thin posters (3:4) and more room between them.
+    rule([pick(item, "LibraryItemBox"), pick(item, "InRecentGames"), pick(item, "Portrait")], (b, r, p) => `
+      ${b}${r} { width: calc(100% - 18px) !important; margin-left: 9px !important; }
+      ${b}${r}${p} { height: auto !important; aspect-ratio: 3 / 4; }
+      ${b}${r}${p} > div:first-child { height: 100% !important; padding-top: 0 !important; }
+      ${b}${r}${p} img { height: 100% !important; object-fit: cover !important; }`),
     rule([pick(recent, "RecentGamesHeader")], h => `${h} { display: none !important; }`),
     // The button legend at the bottom is left out on the home screen (the buttons work the same).
     rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
@@ -77,6 +125,11 @@ export function pagesCss(): string {
       ${inner} ${message} { width: auto !important; }
       ${inner} ${message} > :first-child { font-size: 44px !important; line-height: 1.15 !important; font-weight: 700;
         letter-spacing: -.5px; white-space: nowrap; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }`),
+    // The game's own logo in place of its name, when the game has one (see useLogos).
+    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelMessage")], (inner, message) => `
+      ${inner} ${message} > [${LOGO}] { display: block !important; width: 520px !important; height: 150px !important;
+        color: transparent !important; text-shadow: none !important; overflow: hidden;
+        background: var(--amv-logo) left bottom / contain no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); }`),
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "SubMessage")], (inner, sub) =>
       `${inner} ${sub} { font-size: 15px !important; letter-spacing: 2px; opacity: .75; margin-top: 6px; }`),
     "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
@@ -94,12 +147,88 @@ export function pagesCss(): string {
     rule([pick(buttons, "MenuButton")], m => `${m} { border-radius: 14px !important; ${SOFT} transition: background .2s ease, transform .25s ${EASE}; }
       ${m}.gpfocus { ${PILL} transform: scale(1.05); }`),
     rule([pick(details, "ScrollContainer"), pick(details, "Glassy")], (s, g) => `${s}${g} { background: transparent !important; }`),
+    // Game page, in two parts like home: the art fills the screen with the logo low on it and Play,
+    // the controller and the game settings along the bottom. Going down reaches Steam's tabs (activity,
+    // your stuff, community, info) and the art scrolls away.
+    rule([pick(details, "Header"), pick(details, "HeaderLoaded"), pick(details, "AppDetailsOverviewPanel"), pick(details, "Container")],
+      (h, loaded, panel, container) => `
+      ${h}${loaded} { height: 100vh !important; min-height: 100vh !important; }
+      ${panel} { margin-top: -104px !important; position: relative; }
+      ${panel}::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 220px; pointer-events: none;
+        background: linear-gradient(180deg, transparent, rgba(8, 9, 12, .6)); }
+      ${panel} > ${container} { background: linear-gradient(180deg, rgba(8, 9, 12, .6) 0, rgba(10, 11, 14, .8) 100px,
+        rgba(10, 11, 14, .92) 150px) !important; backdrop-filter: none !important; }`),
+    rule([pick(hero, "TopCapsule"), pick(hero, "HeaderBackgroundImage"), pick(hero, "ImgContainer"), pick(hero, "ImgSrc")], (top, back, box, img) => `
+      ${top}, ${back}, ${box} { height: 100% !important; }
+      ${top} { background: #0a0b0e; }
+      ${img} { height: 100% !important; width: 100% !important; object-fit: cover !important; }`),
+    rule([pick(hero, "TopCapsule"), pick(hero, "BoxSizerContainer")], (top, logo) =>
+      `${top} ${logo} { top: auto !important; bottom: 118px !important; height: 40% !important; }`),
+    rule([pick(app, "PlaySection")], p => `${p} { background: transparent !important; padding-bottom: 16px !important; }`),
+    rule([pick(app, "AppDetailsContainer")], c => `${c} { margin-top: 28px !important; }`),
+    rule([pick(app, "PlaySection"), pick(footer, "BasicFooter")], (p, f) => `body:has(${p}) ${f} { display: none !important; }`),
     rule([pick(root, "AppDetailsRoot")], r => `${r} { background: transparent !important; }`),
     rule([pick(sections, "AppDetailsSectionContainer")], s => `${s} { border-radius: 16px !important; background: rgba(255, 255, 255, .06) !important;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); overflow: hidden; }`),
     // Steam's generic buttons (settings, dialogs): rounded like the rest.
     ".DialogButton { border-radius: 12px !important; }",
   ].filter(Boolean).join("\n");
+}
+
+let labelSelectors: { inner: string | null; item: string | null; message: string | null } | null = null;
+
+function placeLogo(document: Document) {
+  if (!labelSelectors) {
+    const labels = modules("BasicGameCarouselItem", "CarouselGameLabelMessage");
+    labelSelectors = {
+      inner: pick(modules("RecentGamesContainer", "RecentGamesInnerContainer"), "RecentGamesInnerContainer"),
+      item: pick(labels, "BasicGameCarouselItem"),
+      message: pick(labels, "CarouselGameLabelMessage"),
+    };
+  }
+  const { inner, item, message } = labelSelectors;
+  if (!inner || !item || !message) return;
+  const focused = document.querySelector(`${inner} .gpfocus`);
+  const art = focused?.querySelector("img")?.getAttribute("src") ?? "";
+  const id = /(?:assets|customimages)\/(\d+)/.exec(art)?.[1];
+  const title = focused?.closest(item)?.querySelector(`${message} > :first-child`) as HTMLElement | null | undefined;
+  if (!id || !title || title.getAttribute(LOGO) === id) return;
+  const url = knownLogo(document, id);
+  if (url === undefined) return;
+  if (url) {
+    title.style.setProperty("--amv-logo", `url("${url}")`);
+    title.setAttribute(LOGO, id);
+  } else if (title.hasAttribute(LOGO)) {
+    title.removeAttribute(LOGO);
+    title.style.removeProperty("--amv-logo");
+  }
+}
+
+function removeLogos(document: Document | null) {
+  try {
+    document?.querySelectorAll(`[${LOGO}]`).forEach(element => {
+      element.removeAttribute(LOGO);
+      (element as HTMLElement).style.removeProperty("--amv-logo");
+    });
+  } catch { /* window gone */ }
+}
+
+/** Follows the selected game on home and puts its logo in place of its name. */
+export function useLogos(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    let document: Document | null = null;
+    const look = () => {
+      try {
+        document = mainDocument();
+        if (document) placeLogo(document);
+      } catch (error) {
+        safety.failed("pages", error);
+      }
+    };
+    const timer = setInterval(look, LOGO_MS);
+    return () => { clearInterval(timer); removeLogos(document); };
+  }, [on]);
 }
 
 export function usePages(on: boolean) {
@@ -129,5 +258,6 @@ export function Pages() {
   const settings = useSettings();
   const off = safety.useOff("pages");
   usePages(settings.enabled && settings.pages && !off);
+  useLogos(settings.enabled && settings.pages && !off);
   return null;
 }

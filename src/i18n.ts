@@ -15,6 +15,16 @@ const en = {
   safeMode: "Safe mode",
   restored: "Something changed in Steam: that part has its own look back.",
   retry: "Try again",
+  menuEntries: "Menu options",
+  steamMenu: "STEAM menu",
+  quickAccess: "Quick Access",
+  main: {
+    home: "Home", library: "Library", store: "Store", chat: "Friends & chat",
+    media: "Media", downloads: "Downloads", settings: "Settings", power: "Power",
+  } as Record<string, string>,
+  quick: {
+    "0": "Notifications", "3": "Friends", "4": "Quick settings", "5": "Performance", "7": "Soundtracks", "6": "Help",
+  } as Record<string, string>,
 };
 
 const es: typeof en = {
@@ -32,6 +42,16 @@ const es: typeof en = {
   safeMode: "Modo seguro",
   restored: "Algo cambió en Steam: esa parte volvió a su diseño original.",
   retry: "Reintentar",
+  menuEntries: "Opciones de los menús",
+  steamMenu: "Menú STEAM",
+  quickAccess: "Acceso rápido",
+  main: {
+    home: "Inicio", library: "Biblioteca", store: "Tienda", chat: "Amigos y chat",
+    media: "Multimedia", downloads: "Descargas", settings: "Configuraciones", power: "Encender/Apagar",
+  },
+  quick: {
+    "0": "Notificaciones", "3": "Amigos", "4": "Configuraciones rápidas", "5": "Rendimiento", "7": "Bandas sonoras", "6": "Ayuda",
+  },
 };
 
 export type Strings = typeof en;

@@ -1,8 +1,10 @@
 import { definePlugin, routerHook } from "@decky/api";
 import { ButtonItem, PanelSection, PanelSectionRow, ToggleField, staticClasses } from "@decky/ui";
-import { IoSparklesOutline } from "react-icons/io5";
+import { useState } from "react";
+import { IoChevronDown, IoChevronForward, IoSparklesOutline } from "react-icons/io5";
 import { TOP_ITEMS, TopItem } from "./api";
 import { strings } from "./i18n";
+import { MAIN_ENTRIES, QUICK_ENTRIES, releaseFocus } from "./entries";
 import { Menus } from "./menus";
 import { Pages } from "./pages";
 import { safety } from "./safety";
@@ -13,6 +15,40 @@ import { TopBar } from "./topbar";
 const BAR = "AMVTopBar";
 const MENUS = "AMVMenus";
 const PAGES = "AMVPages";
+
+/** Lets the user hide entries of both side menus; folded away until asked for, so the panel stays short. */
+function MenuEntries() {
+  const t = strings();
+  const settings = useSettings();
+  const [open, setOpen] = useState(false);
+  const toggle = (list: "hide_main" | "hide_quick", key: string, visible: boolean) => {
+    const current = settings[list].filter(item => item !== key);
+    void updateSettings({ [list]: visible ? current : [...current, key] });
+  };
+  const hidden = settings.hide_main.length + settings.hide_quick.length;
+  return <PanelSection>
+    <PanelSectionRow>
+      <ButtonItem layout="below" onClick={() => setOpen(!open)}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+          <span>{t.menuEntries}{hidden ? ` · ${hidden}` : ""}</span>
+          {open ? <IoChevronDown /> : <IoChevronForward />}
+        </div>
+      </ButtonItem>
+    </PanelSectionRow>
+    {open && <>
+      <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.steamMenu}</div></PanelSectionRow>
+      {MAIN_ENTRIES.map(key => <PanelSectionRow key={`m-${key}`}>
+        <ToggleField label={t.main[key] ?? key} checked={!settings.hide_main.includes(key)}
+          onChange={visible => toggle("hide_main", key, visible)} />
+      </PanelSectionRow>)}
+      <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.quickAccess}</div></PanelSectionRow>
+      {QUICK_ENTRIES.map(key => <PanelSectionRow key={`q-${key}`}>
+        <ToggleField label={t.quick[key] ?? key} checked={!settings.hide_quick.includes(key)}
+          onChange={visible => toggle("hide_quick", key, visible)} />
+      </PanelSectionRow>)}
+    </>}
+  </PanelSection>;
+}
 
 function Panel() {
   const t = strings();
@@ -44,6 +80,7 @@ function Panel() {
           onChange={pages => void updateSettings({ pages })} />
       </PanelSectionRow>
     </PanelSection>}
+    {settings.enabled && <MenuEntries />}
     {settings.enabled && <PanelSection title={t.topBar}>
       {TOP_ITEMS.map(item => <PanelSectionRow key={item}>
         <ToggleField label={label[item]} checked={settings.top[item]}
@@ -81,6 +118,7 @@ export default definePlugin(() => {
       routerHook.removeGlobalComponent(PAGES);
       // Steam's own look comes back even if a piece did not get the chance to clean up.
       removeEverything();
+      releaseFocus();
     },
   };
 });
