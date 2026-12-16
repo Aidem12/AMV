@@ -38,20 +38,25 @@ ${searchCss(classes)}`;
 }
 
 /**
- * The game search is left out of the bar (where it is not the page's title), and so is Steam's bell: AMV
- * draws its own, only while there are notifications not yet seen. The band Steam lays behind the bar
- * while a menu is open or the bar is chosen stays clear.
+ * On home the game search is left out of the bar (the library and other pages keep it). Steam's bell and
+ * download icon are left out everywhere: AMV draws its own, the bell only while there are notifications
+ * not yet seen and the game being downloaded with its progress. The band Steam lays behind the bar while
+ * a menu is open or the bar is chosen stays clear.
  */
 function searchCss(classes: ClassModule): string {
   const search = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
-  const title = classes.Title ? `:not(:has(.${classes.Title}))` : "";
+  const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
+  const download = classes.HeaderDownloadContainer
+    ? `.${classes.Header} .${classes.HeaderItem}:has(.${classes.HeaderDownloadContainer}), .${classes.Header} .${classes.HeaderDownloadContainer}`
+    : "";
   const bell = classes.NotificationsIcon
     ? `.${classes.Header} .${classes.HeaderItem}.${classes.NotificationsIcon}, .${classes.Header} .${classes.HeaderItem}:has(.${classes.NotificationsIcon})`
     : "";
   const band = classes.OverrideHeaderBackground ? `.${classes.Header}.${classes.OverrideHeaderBackground}` : `.${classes.Header}`;
   return [
-    search && `.${classes.Header} ${search}${title} { display: none !important; }`,
+    search && home && `body:has(${home}) .${classes.Header} ${search} { display: none !important; }`,
     bell && `${bell} { display: none !important; }`,
+    download && `${download} { display: none !important; }`,
     `.${classes.Header}, ${band} { background: transparent !important; box-shadow: none !important; border: none !important; }
 ${band}::before, .${classes.Header}::before { background: transparent !important; box-shadow: none !important; border: none !important;
   backdrop-filter: none !important; }`,

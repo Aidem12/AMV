@@ -137,7 +137,9 @@ function onFocus(event: Event) {
     const document = (event.target as Node | null)?.ownerDocument;
     if (!document) return;
     if (inside(event.target, places().header)) {
-      if (barChosen()) return;
+      // Only on home, where the search is left out; elsewhere Steam's bar (and its search) work as usual.
+      const row = places().row;
+      if (barChosen() || !row || !document.querySelector(row)) return;
       const list = buttons(document);
       if (list.length) { origin = "header"; choose(list[0]); }
     } else if (barChosen()) {

@@ -28,10 +28,14 @@ const RUNNING = "data-amv-running";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
-// As in Waves: the selection is the icon and the words lighting up and leaning in, no box around them.
+// The selection, as Apple's focus does it (tvOS, visionOS): nothing slides sideways or changes weight; the
+// chosen option brightens and swells a little in place with a soft spring, and its icon glows. Moving down
+// a list then reads as one light passing from option to option, not as steps.
+const SPRING = "cubic-bezier(.34, 1.36, .64, 1)";
 const DIM = "color: rgba(255, 255, 255, .6) !important;";
-const MOVE = `transition: color .2s ease, transform .25s ${EASE}, filter .2s ease;`;
+const MOVE = `transition: color .22s ease, transform .4s ${SPRING}, filter .22s ease, opacity .22s ease; transform-origin: left center;`;
 const LIT = "color: #fff !important; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6));";
+const SWELL = "transform: scale(1.06);";
 // The side menus float as rounded cards: a clear border (outside Steam's layout, so nothing moves) leaves
 // a gap all around, the glass is clipped inside it, and a fine inner line draws the edge.
 const CARD = `border: 8px solid transparent !important; background-clip: padding-box !important; box-sizing: border-box !important;
@@ -66,9 +70,12 @@ export function mainMenuCss(): string {
 .${c.Item} .${c.ItemLabel}, .${c.Item} .${c.ItemIcon} { ${DIM} ${MOVE} }
 .${c.Item} .${c.ItemIcon} svg { fill: currentColor; }
 .${c.Item}.${c.Active} .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemIcon} { color: rgba(255, 255, 255, .9) !important; }
-.${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; font-weight: 700; transform: translateX(3px); }
-.${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: translateX(4px) scale(1.12); }
-.${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
+.${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; ${SWELL} }
+.${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: scale(1.12); transform-origin: center; }
+.${c.ActiveDot} { display: none !important; }
+${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
+.${c.Menu}.${c.Collapsed} .${c.Item} { padding-left: 29px !important; }
+body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
 ${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} background-image: none !important; ${CARD} overflow: hidden !important;
@@ -77,7 +84,7 @@ ${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !import
 .${c.NavigationColumn}::before { display: none !important; }` : ""}
 ${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}
 ${c.NavigationMenuItem ? `.${c.NavigationMenuItem}, .${c.NavigationMenuItem}.gpfocus { background: transparent !important; box-shadow: none !important; animation: none !important; ${DIM} ${MOVE} }
-.${c.NavigationMenuItem}.gpfocus { color: #fff !important; font-weight: 700; transform: translateX(4px); }` : ""}
+.${c.NavigationMenuItem}.gpfocus { color: #fff !important; ${SWELL} }` : ""}
 ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linear-gradient(90deg, transparent, ${LINE}, transparent) !important; }` : ""}`);
   return css ? css + KEYFRAMES : "";
 }
@@ -92,7 +99,7 @@ function quickFieldsCss(menu: string): string {
 .${menu} .${f.Field}.${f.HighlightOnFocus}.gpfocuswithin { background: transparent !important; }
 .${menu} .${f.Field}.${f.HighlightOnFocus}::after { display: none !important; }
 .${menu} .${f.FieldLabel} { color: rgba(255, 255, 255, .7) !important; ${MOVE} }
-.${menu} .${f.Field}.gpfocuswithin .${f.FieldLabel} { color: #fff !important; font-weight: 700; transform: translateX(4px); }
+.${menu} .${f.Field}.gpfocuswithin .${f.FieldLabel} { color: #fff !important; ${SWELL} }
 .${menu} .${f.Field} svg { transition: filter .2s ease; }
 .${menu} .${f.Field}.gpfocuswithin > * svg:first-child { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6)); }
 `);
@@ -102,7 +109,8 @@ export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
 .${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; ${CARD} overflow: hidden !important; ${SHADOW} }
 body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} background-clip: padding-box !important; }
-.${c.QuickAccessMenu} .${c.Title} { background: linear-gradient(180deg, rgba(26, 28, 32, .96) 75%, rgba(26, 28, 32, 0)) !important; box-shadow: none !important; }
+.${c.QuickAccessMenu} .${c.Title} { background: rgba(32, 34, 38, .94) !important; box-shadow: inset 0 0 0 1px ${LINE} !important;
+  border-radius: 18px !important; }
 ${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .35s ${EASE} backwards; }` : ""}
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
@@ -114,7 +122,7 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after
 .${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .85) !important;
   border: none !important; box-shadow: none !important; border-radius: 999px !important;
   transition: background .2s ease, color .2s ease, transform .25s ${EASE}; }
-.${c.QuickAccessMenu} .DialogButton.gpfocus { background: #fff !important; color: #0a0a0c !important; font-weight: 700; transform: scale(1.02); }
+.${c.QuickAccessMenu} .DialogButton.gpfocus { background: #fff !important; color: #0a0a0c !important; transform: scale(1.03); }
 ${quickFieldsCss(c.QuickAccessMenu)}`);
   return css ? css + KEYFRAMES : "";
 }
@@ -154,13 +162,18 @@ function optionsCss(): string {
 ${c.contextMenuContents ? `.${c.contextMenuContents} { background: transparent !important; }` : ""}
 .${c.contextMenuItem} { background: transparent !important; box-shadow: none !important; ${DIM}
   padding-left: 22px !important; margin-top: 0 !important; margin-bottom: 0 !important;
-  transition: color .2s ease, transform .25s ${EASE}, text-shadow .2s ease; }
+  transform-origin: left center; transition: color .22s ease, transform .4s ${SPRING}, text-shadow .22s ease; }
 .${c.contextMenuItem}.gpfocus, .${c.contextMenuItem}:hover${c.Focused ? `, .${c.contextMenuItem}.${c.Focused}` : ""} {
-  color: #fff !important; font-weight: 700; transform: translateX(6px); text-shadow: 0 0 10px rgba(255, 255, 255, .45); }
+  color: #fff !important; ${SWELL} text-shadow: 0 0 10px rgba(255, 255, 255, .45); }
 ${c.Destructive ? `.${c.contextMenuItem}.${c.Destructive} { color: rgba(255, 150, 150, .7) !important; }
 .${c.contextMenuItem}.${c.Destructive}.gpfocus { color: #ffb0b0 !important; }` : ""}
 ${c.ContextMenuSeparator ? `.${c.ContextMenuSeparator} { background: rgba(255, 255, 255, .1) !important; height: 1px !important; margin: 6px 20px !important; border: none !important; }` : ""}
 ${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}`);
+}
+
+/** Over a running game the STEAM menu's window draws Steam's button legend itself: left out, as elsewhere. */
+function footerCss(): string {
+  return rules(modules("BasicFooter"), f => `.${f.BasicFooter}.${f.BasicFooter} { display: none !important; }`);
 }
 
 function gameRunning(): boolean {
@@ -172,7 +185,7 @@ export function useMenus(on: boolean) {
   useEffect(() => {
     if (!on) return;
     const places: Array<[() => Document | null, () => string]> = [
-      [() => windowDocument(MAIN_MENU), mainMenuCss],
+      [() => windowDocument(MAIN_MENU), () => mainMenuCss() + footerCss()],
       [() => windowDocument(QUICK_ACCESS), quickAccessCss],
       [mainDocument, contextMenuCss],
     ];

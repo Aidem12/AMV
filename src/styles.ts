@@ -16,6 +16,12 @@ export const CSS = `
   width: 30px; height: 30px; margin: 0 -4px; padding: 0; border: 0; border-radius: 50%; background: transparent;
   color: inherit; cursor: pointer; transition: background .2s ease, box-shadow .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
   animation-fill-mode: backwards; }
+.amv-download { position: relative; width: 30px; height: 30px; justify-content: center; margin: 0 -4px; }
+.amv-download svg { position: absolute; inset: 0; }
+.amv-download-progress { transition: stroke-dashoffset .8s cubic-bezier(.2, .8, .2, 1); }
+.amv-download img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; }
+.amv-download-arrow { width: 8px; height: 8px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-2px) rotate(45deg); }
+.amv-paused { opacity: .55; }
 .amv-game img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
 .amv-bell svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
 .amv-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #fff;

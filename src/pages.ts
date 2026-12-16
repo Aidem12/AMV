@@ -178,10 +178,13 @@ export function pagesCss(): string {
       ${c}::after { content: ""; position: absolute; inset: 0; pointer-events: none;
         background: linear-gradient(180deg, rgba(0, 0, 0, .25) 0, transparent 25%, transparent 45%, rgba(6, 7, 9, .7) 100%); }`),
     rule([pick(recent, "RecentGamesBackgroundImage")], i => `${i} { filter: brightness(.72) !important; }`),
-    // Changing game on home: the new art fades in over the old one and settles from a slight zoom
-    // (instead of Steam's wipe).
-    rule([pick(recent, "RecentGamesBackground")], g => `${g} { animation: amv-bg-in .7s ${EASE} both !important; }`),
-    "@keyframes amv-bg-in { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }",
+    // Changing game on home: instead of Steam's sideways wipe, the old art fades away while the new one
+    // fades in and settles from a slight zoom, as Apple TV does.
+    rule([pick(recent, "RecentGamesBackgroundImage"), pick(recent, "OffScreen")], (image, off) => `
+      ${image} { animation: amv-art-in .6s ${EASE} both !important; transform-origin: center; }
+      ${image}${off} { animation: amv-art-out .45s ease both !important; }`),
+    `@keyframes amv-art-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+    @keyframes amv-art-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.01); } }`,
     // Capsules on home keep Steam's size and shape, with room between them.
     rule([pick(item, "LibraryItemBox"), pick(item, "InRecentGames"), pick(item, "Portrait")], (b, r, p) => `
       ${b}${r} { width: calc(100% - 14px) !important; margin-left: 7px !important; }
@@ -205,9 +208,12 @@ export function pagesCss(): string {
         background: var(--amv-logo) var(--amv-logo-place, center) / var(--amv-logo-size, contain) no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
         color: #fff; font-size: 36px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
         transition: opacity .3s ease; }
-      ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .45s ${EASE} both; }
+      ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .55s ${EASE} both; }
+      ${c} > .${LOGO_CLASS}.amv-out { animation: amv-title-out .35s ease both; }
       ${c}:not(.gpfocuswithin) > .${LOGO_CLASS} { opacity: 0; }`),
-    "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
+    `@keyframes amv-title-in { from { opacity: 0; transform: scale(.94); filter: blur(6px) drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); }
+      to { opacity: 1; transform: none; filter: blur(0) drop-shadow(0 3px 8px rgba(0, 0, 0, .35)); } }
+    @keyframes amv-title-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.04); filter: blur(4px); } }`,
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }
       ${t}.gpfocus { background: rgba(255, 255, 255, .32) !important; color: #fff !important; }`),
@@ -276,6 +282,15 @@ function placeLogo(document: Document) {
   if (!id || logo.dataset.app === id) return;
   const found = knownLogo(document, id);
   if (found === undefined) return;
+  // The logo going away stays a moment as a copy that fades out while the new one fades in.
+  if (logo.dataset.app) {
+    const leaving = logo.cloneNode(true) as HTMLElement;
+    leaving.classList.remove("amv-in");
+    leaving.classList.add("amv-out");
+    leaving.removeAttribute("data-app");
+    logo.after(leaving);
+    setTimeout(() => leaving.remove(), LEAVE_MS);
+  }
   if (found) {
     logo.style.setProperty("--amv-logo", `url("${found.url}")`);
     fitLogo(logo, found);
@@ -291,6 +306,7 @@ function placeLogo(document: Document) {
 }
 
 const LOGO_VARS = ["--amv-logo", "--amv-logo-size", "--amv-logo-place"];
+const LEAVE_MS = 400;
 
 /**
  * Sizes the logo so its visible part covers LOGO_AREA, centred in AMV's box, which spans the free space

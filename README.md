@@ -14,8 +14,9 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-The game search and Steam's band behind the bar are left out. The bar shows, in one type and on one line:
-the open game's icon, a bell only while there are notifications not yet seen, Wi-Fi, battery, and the date
+On home the game search is left out (the library keeps it), and Steam's band behind the bar stays clear.
+The bar shows, in one type and on one line: the game being downloaded (its icon in a ring that fills
+with the progress), the open game's icon, a bell only while there are notifications not yet seen, Wi-Fi, battery, and the date
 beside the clock. On home, Up from the games goes to the bar (the song first); Left and Right move along
 the song, the open game and the bell, A presses the chosen one (play/pause, back to the game, the
 notifications) and Down or B return to the games. The button legend at the bottom is left out everywhere.
@@ -24,8 +25,8 @@ the volume popup shows.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
-- The selection is the icon and the words lighting up and leaning in (as in Waves), with no box around
-  them; the current page keeps a white mark.
+- The selection works like Apple's focus: the chosen option brightens and swells a little in place with
+  a soft spring and its icon glows; nothing slides sideways and there is no box around it.
 - With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
   own menu (resume, controller, notes, recordings, exit) is a rounded card of the same grey, lined up
   with the STEAM menu. The game's icon there has rounded corners and, when chosen, a ring and soft light
@@ -44,7 +45,8 @@ the volume popup shows.
 - Game capsules show only their art (no compatibility, update or "new" badges), rounded, with a soft
   white ring around the selected one, which rises a little. "See more in the library" is a glass card
   with the same ring.
-- Changing game on home, the new art fades in over the old one; Quick Access settles in as one piece when
+- Changing game on home, the old art fades away while the new one fades in from a slight zoom, and the
+  logo crossfades; Quick Access settles in as one piece when
   it opens, and option menus and confirmation windows rise in as a card.
 - Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
   opens its page. Touch still opens the page; a game not installed, or any game while another is running,

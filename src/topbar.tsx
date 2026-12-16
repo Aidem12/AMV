@@ -8,7 +8,7 @@ import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
-import { ROOT, mainDocument, placeSheet, removeSheet } from "./steam";
+import { MAIN_MENU, ROOT, mainDocument, placeSheet, removeSheet, windowDocument } from "./steam";
 import { useWaves } from "./waves";
 
 const LOOK_MS = 1000;
@@ -69,11 +69,14 @@ function BatteryIcon({ level, charging }: { level: number; charging: boolean }) 
 }
 
 type Running = { appid: number; icon: string };
+type Download = { appid: number; icon: string; percent: number; paused: boolean };
 type SteamStores = {
   appStore?: { GetAppOverviewByAppID(id: number): unknown; GetIconURLForApp?(app: unknown): string };
   SteamUIStore?: { NavigateToRunningApp?(): void };
   NotificationStore?: { m_nUnviewedNotifications?: number };
+  downloadsStore?: { LocalDownloadOverview?: DownloadOverview };
 };
+type DownloadOverview = { update_appid?: number; update_state?: string; overall_percent_complete?: number; paused?: boolean };
 const stores = () => globalThis as unknown as SteamStores;
 const WATCH_MS = 2000;
 
@@ -82,10 +85,27 @@ function readRunning(): Running | null {
   try {
     const app = (Router as unknown as { MainRunningApp?: { appid?: number } }).MainRunningApp;
     if (!app?.appid) return null;
-    const store = stores().appStore;
-    const overview = store?.GetAppOverviewByAppID(Number(app.appid));
-    const icon = overview && store?.GetIconURLForApp ? store.GetIconURLForApp(overview) : "";
+    const icon = iconFor(Number(app.appid));
     return icon ? { appid: Number(app.appid), icon } : null;
+  } catch {
+    return null;
+  }
+}
+
+function iconFor(appid: number): string {
+  const store = stores().appStore;
+  const overview = store?.GetAppOverviewByAppID(appid);
+  return overview && store?.GetIconURLForApp ? store.GetIconURLForApp(overview) : "";
+}
+
+/** The game Steam is downloading or updating now, with its progress (null when nothing is). */
+function readDownload(): Download | null {
+  try {
+    const overview = stores().downloadsStore?.LocalDownloadOverview;
+    const appid = Number(overview?.update_appid) || 0;
+    if (!appid || !overview?.update_state || overview.update_state === "None") return null;
+    const percent = Math.round(Math.min(100, Math.max(0, Number(overview.overall_percent_complete) || 0)));
+    return { appid, icon: iconFor(appid), percent, paused: !!overview.paused };
   } catch {
     return null;
   }
@@ -121,6 +141,20 @@ function openNotifications() {
   try { Navigation.OpenQuickAccessMenu(QuickAccessTab.Notifications); } catch { /* Steam without it */ }
 }
 
+const RING = 2 * Math.PI * 13;
+
+/** The downloading game's icon inside a ring that fills with the progress. */
+function DownloadItem({ download }: { download: Download }) {
+  return <span className={`amv-item amv-download ${download.paused ? "amv-paused" : ""}`} role="img" aria-label={`${download.percent}%`}>
+    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <circle cx="15" cy="15" r="13" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="2" />
+      <circle className="amv-download-progress" cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - download.percent / 100)} transform="rotate(-90 15 15)" />
+    </svg>
+    {download.icon ? <img src={download.icon} alt="" /> : <i className="amv-download-arrow" />}
+  </span>;
+}
+
 function BellIcon() {
   return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v4.2L3.6 16.6c-.4.7.1 1.4.9 1.4h15c.8 0 1.3-.7.9-1.4l-1.9-3.4V9A6.5 6.5 0 0 0 12 2.5Z" />
@@ -136,7 +170,7 @@ function WifiIcon() {
   </svg>;
 }
 
-function Bar({ document }: { document: Document }) {
+function Bar({ document, main }: { document: Document; main: boolean }) {
   const settings = useSettings();
   const place = useStatusPlace(document, settings.top, settings.auto_contrast);
   const battery = useBattery();
@@ -144,6 +178,7 @@ function Bar({ document }: { document: Document }) {
   const now = useClock();
   const waves = useWaves(settings.enabled && settings.top.waves);
   const running = useWatch(settings.enabled && settings.top.game, readRunning, null);
+  const download = useWatch(settings.enabled, readDownload, null);
   const unseen = useWatch(settings.enabled, readUnseen, 0);
   const [showRemaining, setShowRemaining] = useState(false);
   const remainingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -170,7 +205,7 @@ function Bar({ document }: { document: Document }) {
   const style = { top: place.top, height: place.height, "--amv-shade": String(shadeFor(place.contrast)) } as CSSProperties;
 
   return <>
-    {top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
+    {main && top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
       <button className="amv-chip-inner" {...{ [NAV_ATTRIBUTE]: "" }} onClick={waves.toggle} aria-label={waves.now.playing ? "Pause" : "Play"}>
         {waves.now.cover ? <img src={waves.now.cover} alt="" /> : <span className="amv-chip-art" />}
         <span className="amv-chip-title">{waves.now.title}</span>
@@ -182,6 +217,7 @@ function Bar({ document }: { document: Document }) {
     </div>}
     <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
+      {download && <DownloadItem download={download} />}
       {top.game && running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
         onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
       {unseen > 0 && <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
@@ -213,13 +249,33 @@ class Guard extends Component<{ document: Document; children: ReactNode }, { bro
   render() { return this.state.broken ? null : this.props.children; }
 }
 
-/** Always mounted in Steam's window (a Decky global component). */
+const WINDOWS_MS = 2000;
+
+/**
+ * Always mounted (a Decky global component). The bar lives in Steam's main window, and also in the STEAM
+ * menu's window, which draws its own copy of Steam's bar over a running game.
+ */
 export function TopBar() {
   const settings = useSettings();
-  const [host, setHost] = useState<HTMLElement | null>(null);
-  const document = mainDocument();
   const off = safety.useOff("topbar");
-  useBarNav(!!document && settings.enabled && !off);
+  const main = mainDocument();
+  const [menu, setMenu] = useState<Document | null>(null);
+  useEffect(() => {
+    const look = () => setMenu(windowDocument(MAIN_MENU));
+    look();
+    const timer = setInterval(look, WINDOWS_MS);
+    return () => clearInterval(timer);
+  }, []);
+  useBarNav(!!main && settings.enabled && !off);
+  if (!settings.enabled || off) return null;
+  return <>
+    {main && <BarHost document={main} main={true} />}
+    {menu && menu !== main && <BarHost document={menu} main={false} />}
+  </>;
+}
+
+function BarHost({ document, main }: { document: Document; main: boolean }) {
+  const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!document?.body) return;
     placeSheet(document, "bar", CSS + chipYieldCss());
@@ -234,6 +290,6 @@ export function TopBar() {
       setHost(null);
     };
   }, [document]);
-  if (!document || !host || !settings.enabled || off) return null;
-  return createPortal(<Guard document={document}><Bar document={document} /></Guard>, host);
+  if (!host) return null;
+  return createPortal(<Guard document={document}><Bar document={document} main={main} /></Guard>, host);
 }
