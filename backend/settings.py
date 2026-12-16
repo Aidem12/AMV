@@ -1,0 +1,70 @@
+"""AMV settings, kept between sessions. Anything unknown or of the wrong type falls back to the default,
+so a damaged or older file never breaks the interface."""
+import json
+import os
+import tempfile
+
+# The pieces of the top bar that can be shown or hidden.
+TOP_ITEMS = ("clock", "battery", "wifi", "waves", "avatar")
+
+
+def default():
+    return {
+        "enabled": True,
+        "safe_mode": True,
+        "auto_contrast": True,
+        "battery_percent": True,
+        "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
+    }
+
+
+def _flag(value, fallback):
+    return value if isinstance(value, bool) else fallback
+
+
+def clean(data):
+    settings = default()
+    if not isinstance(data, dict):
+        return settings
+    for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent"):
+        settings[key] = _flag(data.get(key), settings[key])
+    top = data.get("top")
+    if isinstance(top, dict):
+        for key in TOP_ITEMS:
+            settings["top"][key] = _flag(top.get(key), settings["top"][key])
+    return settings
+
+
+def merge(current, changes):
+    """The settings with `changes` applied on top (only known keys count)."""
+    if not isinstance(changes, dict):
+        return clean(current)
+    merged = clean(current)
+    for key, value in changes.items():
+        if key == "top" and isinstance(value, dict):
+            merged["top"] = {**merged["top"], **value}
+        elif key in merged and key != "top":
+            merged[key] = value
+    return clean(merged)
+
+
+def load(path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return clean(json.load(file))
+    except (OSError, ValueError):
+        return default()
+
+
+def save(path, data):
+    """Written to a temporary file and then moved, so a crash never leaves half a file."""
+    folder = os.path.dirname(path) or "."
+    os.makedirs(folder, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=folder, suffix=".tmp")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            json.dump(clean(data), file, indent=2)
+        os.replace(temporary, path)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)

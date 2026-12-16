@@ -1,0 +1,17 @@
+import { callable } from "@decky/api";
+
+export type TopItem = "clock" | "battery" | "wifi" | "waves" | "avatar";
+export const TOP_ITEMS: TopItem[] = ["clock", "battery", "wifi", "waves", "avatar"];
+
+export type Settings = {
+  enabled: boolean;
+  safe_mode: boolean;
+  auto_contrast: boolean;
+  battery_percent: boolean;
+  top: Record<TopItem, boolean>;
+};
+
+export type SettingsChanges = Partial<Omit<Settings, "top">> & { top?: Partial<Record<TopItem, boolean>> };
+
+export const getSettings = callable<[], Settings | null>("get_settings");
+export const setSettings = callable<[changes: SettingsChanges], Settings | null>("set_settings");

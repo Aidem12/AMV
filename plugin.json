@@ -1,0 +1,13 @@
+{
+  "name": "AMV",
+  "author": "Aidem12",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": [
+      "theme",
+      "interface"
+    ],
+    "description": "A minimal glass look for Gaming Mode: a cleaner top bar, side menus you can arrange, and game pages that follow the art."
+  }
+}

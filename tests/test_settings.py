@@ -1,0 +1,62 @@
+import asyncio
+import importlib
+import json
+import os
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from backend import settings  # noqa: E402
+
+
+class SettingsTest(unittest.TestCase):
+    def test_defaults_for_anything_broken(self):
+        self.assertEqual(settings.clean(None), settings.default())
+        self.assertEqual(settings.clean({"safe_mode": "yes", "top": {"clock": 1}}), settings.default())
+
+    def test_keeps_known_values_only(self):
+        value = settings.clean({"safe_mode": False, "extra": True, "top": {"avatar": True, "other": False}})
+        self.assertFalse(value["safe_mode"])
+        self.assertTrue(value["top"]["avatar"])
+        self.assertNotIn("extra", value)
+        self.assertNotIn("other", value["top"])
+
+    def test_merge_changes_one_item(self):
+        value = settings.merge(settings.default(), {"top": {"wifi": False}})
+        self.assertFalse(value["top"]["wifi"])
+        self.assertTrue(value["top"]["clock"])
+
+    def test_save_and_load(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "settings.json")
+            self.assertEqual(settings.load(path), settings.default())
+            settings.save(path, {"auto_contrast": False})
+            self.assertFalse(settings.load(path)["auto_contrast"])
+            Path(path).write_text("{broken")
+            self.assertEqual(settings.load(path), settings.default())
+            self.assertEqual(os.listdir(folder), ["settings.json"])
+
+
+class PluginTest(unittest.TestCase):
+    def test_set_settings_saves(self):
+        decky = types.ModuleType("decky")
+        decky.logger = types.SimpleNamespace(info=lambda *args: None)
+        sys.modules["decky"] = decky
+        main = importlib.import_module("main")
+        with tempfile.TemporaryDirectory() as folder:
+            plugin = main.Plugin()
+            plugin._setup(folder)
+            answer = asyncio.run(plugin.set_settings({"top": {"avatar": True}, "unknown": 1}))
+            self.assertTrue(answer["top"]["avatar"])
+            saved = json.loads(Path(folder, "settings.json").read_text())
+            self.assertTrue(saved["top"]["avatar"])
+            self.assertNotIn("unknown", saved)
+
+
+if __name__ == "__main__":
+    unittest.main()
