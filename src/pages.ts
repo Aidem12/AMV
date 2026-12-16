@@ -54,20 +54,36 @@ export function pagesCss(): string {
     rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { border-radius: 40px !important; }`),
     rule([pick(capsule, "AppPortraitBanner")], b => `${b} { background: rgba(255, 255, 255, .22) !important; backdrop-filter: blur(12px);
       box-shadow: none !important; border-radius: 0 0 10px 10px; color: #fff !important; }`),
-    // Home: the recent games sit low and the selected game's art fills the screen behind them; the
-    // tabs below (news, friends, recommended) and the section title are left out.
-    rule([pick(home, "TabbedContent")], t => `${t} { display: none !important; }`),
+    // Home, in two parts. The first fills the screen: the selected game's art behind, a smaller row of
+    // games low on the screen (as on a console) and the game's name large above it. Going down reaches
+    // the second part, Steam's news / friends / recommended tabs, and the first scrolls away.
+    rule([pick(home, "TabbedContent")], t => `${t} { margin-top: 0 !important; }`),
     rule([pick(home, "RecentSection")], r => `${r} { height: 100vh !important; }`),
     rule([pick(recent, "RecentGamesContainer")], c => `${c} { height: 100vh !important; box-sizing: border-box; display: flex;
       flex-direction: column; justify-content: flex-end; padding-bottom: 44px !important; }`),
     rule([pick(recent, "RecentGamesBackgroundContainer"), pick(recent, "RecentGamesBackgroundImages")], (c, i) =>
       `${c}, ${i} { height: 100% !important; } ${i} > *, ${i} img { height: 100% !important; object-fit: cover; }`),
     rule([pick(recent, "RecentGamesHeader")], h => `${h} { display: none !important; }`),
-    // …and so is the button legend at the bottom (the buttons work the same without it).
+    // The button legend at the bottom is left out on the home screen (the buttons work the same).
     rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
+    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .72; }
+      ${inner} ${grid} { height: 400px !important; }
+      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(128px); }`),
+    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper"), pick(carousel, "CarouselGameLabel"),
+      pick(carousel, "CarouselGameLabelMessage")], (inner, wrap, label, message) => `
+      ${inner} ${wrap} { position: absolute; left: 4px; bottom: calc(100% + 14px); width: 1000px !important; height: auto !important;
+        transform: none !important; animation: amv-title-in .45s ${EASE} both; }
+      ${inner} ${label}, ${inner} ${message}, ${inner} ${message} > * { height: auto !important; overflow: visible !important; }
+      ${inner} ${message} { width: auto !important; }
+      ${inner} ${message} > :first-child { font-size: 44px !important; line-height: 1.15 !important; font-weight: 700;
+        letter-spacing: -.5px; white-space: nowrap; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }`),
+    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "SubMessage")], (inner, sub) =>
+      `${inner} ${sub} { font-size: 15px !important; letter-spacing: 2px; opacity: .75; margin-top: 6px; }`),
+    "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
     rule([pick(footer, "BasicFooter")], f => `${f} { background: linear-gradient(to top, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)) !important; }`),
-    rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }`),
+    rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }
+      ${t}.gpfocus { background: rgba(255, 255, 255, .32) !important; color: #fff !important; }`),
     rule([pick(friends, "FriendsPlayingNowBadge")], f => `${f} { background: rgba(255, 255, 255, .18) !important; }`),
 
     rule([pick(play, "PlayButtonContainer")], c => `${c} { border-radius: 16px !important; overflow: hidden; background: rgba(255, 255, 255, .12) !important;

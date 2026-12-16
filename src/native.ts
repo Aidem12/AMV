@@ -27,31 +27,29 @@ export function headerCss(top: TopChoice): string {
   });
 }
 
-export const CHIP_END = "--amv-chip-end";
-
 /**
- * The song chip and Steam's search share the left of the bar. While the search is in use the chip steps
- * aside. On pages where Steam keeps the search field open (library, store…), the field starts after the
- * chip and stretches back to full width when it is used.
+ * The song chip belongs to the home screen, and only while nothing else needs that corner: it steps aside
+ * while the search is in use, while a side menu is open (Steam marks its blurred backdrop visible) and
+ * while the volume popup shows (it opens right there). Elsewhere it stays out of the way.
  */
 export function chipYieldCss(): string {
-  const search = modules("SearchAndTitleContainer", "SearchFieldBackground", "SearchBox");
-  const box = pick(search, "SearchAndTitleContainer");
-  if (!box) return "";
-  const yieldRule = `body:has(${box}.gpfocuswithin) .amv-chip, body:has(${box}:focus-within) .amv-chip {
-  opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none; }`;
-  const field = pick(search, "SearchFieldBackground");
-  const icon = pick(search, "SearchIconLeft");
-  const input = pick(search, "SearchBox");
-  const open = pick(search, "ForceExpanded");
-  if (!field || !icon || !input || !open) return yieldRule;
-  const idle = `body:has(.amv-chip-inner) ${box}${open}:not(.gpfocuswithin):not(:focus-within)`;
-  const ease = ".35s cubic-bezier(.2, .8, .2, 1)";
-  return `${yieldRule}
-${field}, ${icon}, ${input} { transition: left ${ease}, transform ${ease}, padding ${ease} !important; }
-${idle} ${field} { left: calc(var(${CHIP_END}, 0px) + 8px) !important; }
-${idle} ${icon} { transform: translateX(calc(var(${CHIP_END}, 0px) - 5px)); }
-${idle} ${input} { padding-left: calc(var(${CHIP_END}, 0px) - 5px) !important; }`;
+  const away = "opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none;";
+  const box = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
+  const glass = modules("BackgroundGlass", "Visible");
+  const backdrop = pick(glass, "BackgroundGlass");
+  const shown = pick(glass, "Visible");
+  const volume = modules("VolumePopin", "VolumePopinHidden");
+  const popin = pick(volume, "VolumePopin");
+  const hiddenPopin = pick(volume, "VolumePopinHidden");
+  const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
+  const when = [
+    box && `body:has(${box}.gpfocuswithin)`,
+    box && `body:has(${box}:focus-within)`,
+    backdrop && shown && `body:has(${backdrop}${shown})`,
+    popin && hiddenPopin && `body:has(${popin}:not(${hiddenPopin}))`,
+    home && `body:not(:has(${home}))`,
+  ].filter(Boolean) as string[];
+  return when.length ? `${when.map(condition => `${condition} .amv-chip`).join(",\n")} { ${away} }` : "";
 }
 
 export type Place = { top: number; height: number; right: number };

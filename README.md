@@ -14,8 +14,8 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-Search and notifications stay Steam's own buttons. While the search is in use the song steps aside; where
-Steam keeps the search field open (library, store…) the field starts after the song.
+Search and notifications stay Steam's own buttons. The song shows on the home screen only, and steps
+aside while the search is in use, a side menu is open or the volume popup shows.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
@@ -26,8 +26,9 @@ Steam keeps the search field open (library, store…) the field starts after the
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
-- Home: the recent games sit at the bottom and the selected game's art fills the screen behind them; the
-  news / friends / recommended tabs and the button legend are left out.
+- Home, in two parts: first the selected game's art fills the screen, with a smaller row of games low on
+  the screen and the game's name large above it (as on a console); going down reaches Steam's news /
+  friends / recommended tabs. The button legend is left out on the home screen.
 - Game page: Play is a white pill (the only solid white element), the other buttons and sections are glass.
 - The search field floats as a glass pill and the footer fades instead of a dark strip.
 

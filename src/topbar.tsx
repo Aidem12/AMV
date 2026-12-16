@@ -1,7 +1,7 @@
 import { CSSProperties, Component, ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { brightnessAt, shadeFor } from "./contrast";
-import { CHIP_END, Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
+import { Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { LOW_BATTERY, formatClock, formatRemaining, useBattery, useClock, useOnline } from "./system";
@@ -32,9 +32,6 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
           return;
         }
         placeSheet(document, HIDE_KEY, css);
-        // Where the song chip ends, for the search field that starts after it.
-        const chip = document.querySelector(".amv-chip-inner")?.getBoundingClientRect();
-        if (chip?.width) document.documentElement.style.setProperty(CHIP_END, `${Math.round(chip.right)}px`);
         const width = document.defaultView?.innerWidth ?? 1280;
         const contrast = autoContrast ? brightnessAt(document, width - found.right - 60, found.top + found.height + 14) : null;
         const next = { ...found, contrast };
@@ -51,7 +48,6 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     return () => {
       clearInterval(timer);
       removeSheet(document, HIDE_KEY);
-      document.documentElement.style.removeProperty(CHIP_END);
     };
   }, [document, clock, battery, wifi, avatar, autoContrast]);
   return place;

@@ -15,8 +15,8 @@ const CHECK_MS = 2000;
 // Over Steam's own pages the menus are very clear (Steam already blurs and darkens the page behind them).
 // Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
 // so with a game running the glass is deeper.
-const GLASS = "background: rgba(10, 10, 12, .38) !important;";
-const DEEP = "background: rgba(10, 10, 12, .66) !important;";
+const GLASS = "background: rgba(24, 26, 30, .5) !important;";
+const DEEP = "background: rgba(30, 32, 36, .8) !important;";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
 const PILL = "background: rgba(255, 255, 255, .2) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .45) !important;";
@@ -46,7 +46,7 @@ export function mainMenuCss(): string {
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}
 ${c.NavigationColumn ? `.${c.NavigationColumn} { ${DEEP} background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }` : ""}
-${c.AppColumn ? `.${c.AppColumn} { background: rgba(10, 10, 12, .78) !important; }` : ""}
+${c.AppColumn ? `.${c.AppColumn} { background: rgba(30, 32, 36, .84) !important; }` : ""}
 ${c.NavigationMenuItem ? `.${c.NavigationMenuItem} { border-radius: 12px; margin: 0 10px; width: auto !important; transition: background .2s ease, box-shadow .2s ease; }
 .${c.NavigationMenuItem}.gpfocus { ${PILL} animation: none !important; font-weight: 700; }` : ""}
 ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linear-gradient(90deg, transparent, ${LINE}, transparent) !important; }` : ""}`);
@@ -55,7 +55,7 @@ ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linea
 
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
-.${c.QuickAccessMenu} { background: rgba(10, 10, 12, .55) !important; border-left: 1px solid ${LINE} !important; ${SHADOW} }
+.${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; border-left: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.QuickAccessMenu} .${c.Title} { background: transparent !important; }
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
 .${c.Tab} { border-radius: 12px; transition: background .2s ease, box-shadow .2s ease; }

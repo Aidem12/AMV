@@ -19,7 +19,7 @@ export const CSS = `
 .amv-swap { animation: amv-swap .3s ease both; }
 
 .amv-chip { left: 20px; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
-.amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 34px; max-width: 300px;
+.amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 34px; max-width: 360px;
   padding: 0 14px 0 5px; border-radius: 17px; border: 1px solid rgba(255, 255, 255, .16);
   background: rgba(255, 255, 255, .1); color: #fff; font: inherit; font-size: 13px; cursor: pointer;
   animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) both; transition: background .2s ease, transform .2s ease; }
