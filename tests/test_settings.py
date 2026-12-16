@@ -46,6 +46,11 @@ class SettingsTest(unittest.TestCase):
         value = settings.clean({"quick_plugins": ["MAKO - Frame Generation", "", "bad\nname", "MAKO - Frame Generation", 5]})
         self.assertEqual(value["quick_plugins"], ["MAKO - Frame Generation"])
 
+    def test_quick_start_is_off_by_default(self):
+        self.assertFalse(settings.clean({})["quick_start"])
+        self.assertTrue(settings.clean({"quick_start": True})["quick_start"])
+        self.assertFalse(settings.clean({"quick_start": "yes"})["quick_start"])
+
     def test_main_plugins_keep_names(self):
         value = settings.clean({"main_plugins": ["Waves", "Waves", "", 3]})
         self.assertEqual(value["main_plugins"], ["Waves"])

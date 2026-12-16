@@ -36,7 +36,10 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - `src/mainplugins.tsx`: chosen plugins as STEAM menu entries. While some plugin is chosen, the shared
   `SP_JSX.jsxs` is wrapped and only the STEAM menu's list (a column `role="menu"` whose entries include
   Steam's `power` key) gets extra entries of Steam's own entry type; given back when AMV stops.
-- Settings are read again at boot until AMV's backend answers (it can start after the interface).
+- `src/quickstart.ts`: optional quick start on the home row (A starts an installed game, X opens its page),
+  through capture listeners for Steam's `vgp_onok` / `vgp_onbuttondown` events on the main window.
+- Settings are read again at boot, each read with a time limit, until AMV's backend answers (at boot a call
+  can be made before Decky's connection is ready and never answer).
 - `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.

@@ -19,11 +19,11 @@ const CHECK_MS = 2000;
 // Over Steam's own pages the menus are very clear (Steam already blurs and darkens the page behind them).
 // Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
 // so with a game running the glass is deeper.
-const GLASS = "background: rgba(24, 26, 30, .5) !important;";
-const DEEP = "background: rgba(30, 32, 36, .8) !important;";
+const GLASS = "background-color: rgba(24, 26, 30, .5) !important;";
+const DEEP = "background-color: rgba(30, 32, 36, .8) !important;";
 // Steam composites the Quick Access window over a running game more lightly than the STEAM menu, so it
 // needs a deeper tone to read the same over a white page.
-const DEEPER = "background: rgba(28, 30, 34, .88) !important;";
+const DEEPER = "background-color: rgba(28, 30, 34, .88) !important;";
 const RUNNING = "data-amv-running";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
@@ -32,6 +32,10 @@ const EASE = "cubic-bezier(.2, .8, .2, 1)";
 const DIM = "color: rgba(255, 255, 255, .6) !important;";
 const MOVE = `transition: color .2s ease, transform .25s ${EASE}, filter .2s ease;`;
 const LIT = "color: #fff !important; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6));";
+// The side menus float as rounded cards: a clear border (outside Steam's layout, so nothing moves) leaves
+// a gap all around, the glass is clipped inside it, and a fine inner line draws the edge.
+const CARD = `border: 8px solid transparent !important; background-clip: padding-box !important; box-sizing: border-box !important;
+  border-radius: 32px !important; box-shadow: inset 0 0 0 1px ${LINE} !important;`;
 const STAGGER = Array.from({ length: 12 }, (_, index) => index);
 
 const KEYFRAMES = `
@@ -47,7 +51,7 @@ ${STAGGER.map(i => `${items}:nth-child(${i + 1}) { animation-delay: ${i * 22}ms;
 
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
-.${c.Menu} { ${GLASS} border-right: 1px solid ${LINE} !important; box-shadow: none !important; ${SHADOW} }
+.${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
 .${c.Menu}:has(.${c.RunningAppIcon}) { ${DEEP} }
 .${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
 .${c.Item} .${c.ItemLabel}, .${c.Item} .${c.ItemIcon} { ${DIM} ${MOVE} }
@@ -58,7 +62,7 @@ export function mainMenuCss(): string {
 .${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.Open ? opening(`.${c.Menu}.${c.Open} .${c.ItemOuter}`) : ""}
-${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} }` : ""}
+${c.ScrollMask ? `.${c.ScrollMask} { ${DEEP} background-image: none !important; }` : ""}
 ${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !important; background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.NavigationColumn}::before { display: none !important; }` : ""}
 ${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}
@@ -68,12 +72,27 @@ ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linea
   return css ? css + KEYFRAMES : "";
 }
 
+/**
+ * The options inside Quick Access (Steam's and every plugin's): no grey box around the chosen one; as in
+ * the STEAM menu, its words light up and lean in and its icon glows.
+ */
+function quickFieldsCss(menu: string): string {
+  return rules(modules("Field", "HighlightOnFocus", "FieldLabel"), f => `
+.${menu} .${f.Field}.${f.HighlightOnFocus}, .${menu} .${f.Field}.${f.HighlightOnFocus}.gpfocus,
+.${menu} .${f.Field}.${f.HighlightOnFocus}.gpfocuswithin { background: transparent !important; }
+.${menu} .${f.Field}.${f.HighlightOnFocus}::after { display: none !important; }
+.${menu} .${f.FieldLabel} { color: rgba(255, 255, 255, .7) !important; ${MOVE} }
+.${menu} .${f.Field}.gpfocuswithin .${f.FieldLabel} { color: #fff !important; font-weight: 700; transform: translateX(4px); }
+.${menu} .${f.Field} svg { transition: filter .2s ease; }
+.${menu} .${f.Field}.gpfocuswithin > * svg:first-child { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6)); }`);
+}
+
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
-.${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; border-left: 1px solid ${LINE} !important; ${SHADOW} }
-body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} }
-.${c.QuickAccessMenu} .${c.Title} { background: transparent !important; }
-${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
+.${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; ${CARD} overflow: hidden !important; ${SHADOW} }
+body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} background-clip: padding-box !important; }
+.${c.QuickAccessMenu} .${c.Title} { background: transparent !important; box-shadow: none !important; }
+${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
 .${c.Tab} { color: rgba(255, 255, 255, .55) !important; ${MOVE} }
 .${c.Tab} svg { fill: currentColor; }
@@ -82,7 +101,8 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
 .${c.Tab} { animation: amv-tab-in .35s ${EASE} both; }
 .${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: #fff !important;
   border: none !important; box-shadow: none !important; transition: background .2s ease; }
-.${c.QuickAccessMenu} .DialogButton.gpfocus { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }`);
+.${c.QuickAccessMenu} .DialogButton.gpfocus { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
+${quickFieldsCss(c.QuickAccessMenu)}`);
   return css ? css + KEYFRAMES : "";
 }
 
@@ -92,6 +112,27 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
  * and leaning in, with no box around them.
  */
 export function contextMenuCss(): string {
+  return dialogCss() + optionsCss();
+}
+
+/**
+ * Steam's confirmation windows (restart, shut down, delete…): a rounded glass card; the chosen button is a
+ * white pill, the others glass. They carry Steam's readable class names, so no lookup is needed.
+ */
+function dialogCss(): string {
+  return `
+.GenericDialogBase.DialogContent { background: rgba(24, 26, 30, .88) !important; border: 1px solid ${LINE} !important;
+  border-radius: 24px !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .45) !important; backdrop-filter: blur(24px);
+  overflow: hidden; animation: amv-card-in .3s ${EASE} both; }
+.GenericDialogBase .DialogButton { background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .75) !important;
+  border-radius: 999px !important; border: none !important; box-shadow: none !important;
+  transition: background .2s ease, color .2s ease, transform .25s ${EASE}; }
+.GenericDialogBase .DialogButton.gpfocus, .GenericDialogBase .DialogButton:hover { background: #fff !important; color: #0a0a0c !important;
+  font-weight: 700; transform: scale(1.03); }
+@keyframes amv-card-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }`;
+}
+
+function optionsCss(): string {
   return rules(modules("BasicContextMenuModal", "BasicContextMenuContainer", "contextMenuItem"), c => `
 .${c.BasicContextMenuContainer} { background: rgba(24, 26, 30, .82) !important; border: 1px solid rgba(255, 255, 255, .1) !important;
   border-radius: 18px !important; overflow: hidden !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .45) !important;
@@ -105,8 +146,7 @@ ${c.contextMenuContents ? `.${c.contextMenuContents} { background: transparent !
 ${c.Destructive ? `.${c.contextMenuItem}.${c.Destructive} { color: rgba(255, 150, 150, .7) !important; }
 .${c.contextMenuItem}.${c.Destructive}.gpfocus { color: #ffb0b0 !important; }` : ""}
 ${c.ContextMenuSeparator ? `.${c.ContextMenuSeparator} { background: rgba(255, 255, 255, .1) !important; height: 1px !important; margin: 6px 20px !important; border: none !important; }` : ""}
-${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}
-@keyframes amv-card-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }`);
+${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}`);
 }
 
 function gameRunning(): boolean {

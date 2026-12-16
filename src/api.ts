@@ -10,6 +10,7 @@ export type Settings = {
   battery_percent: boolean;
   menus: boolean;
   pages: boolean;
+  quick_start: boolean;
   hide_main: string[];
   hide_quick: string[];
   quick_plugins: string[];

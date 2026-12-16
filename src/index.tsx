@@ -105,6 +105,10 @@ function Panel() {
         <ToggleField label={t.pages} checked={settings.pages}
           onChange={pages => void updateSettings({ pages })} />
       </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t.quickStart} checked={settings.quick_start}
+          onChange={quick_start => void updateSettings({ quick_start })} />
+      </PanelSectionRow>
     </PanelSection>}
     {settings.enabled && <MenuEntries />}
     {settings.enabled && <PanelSection title={t.topBar}>

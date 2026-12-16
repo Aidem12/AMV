@@ -1,3 +1,4 @@
+import { useQuickStart } from "./quickstart";
 import { useEffect } from "react";
 import { safety } from "./safety";
 import { useSettings } from "./settings";
@@ -27,9 +28,9 @@ type AppStore = { GetAppOverviewByAppID(id: number): Overview | null; GetCustomL
 // visible part, without the transparent border) and drawn to cover about the same area: a small square
 // logo grows, a long or large one shrinks, and none leaves the box.
 type Logo = { url: string; ratio: number; box: [number, number, number, number] };
-const LOGO_AREA = 22000;
-const LOGO_MAX_W = 340;
-const LOGO_MAX_H = 130;
+const LOGO_AREA = 30000;
+const LOGO_MAX_W = 420;
+const LOGO_MAX_H = 170;
 const logos = new Map<string, Logo | null>();
 const loading = new Set<string>();
 
@@ -169,7 +170,7 @@ export function pagesCss(): string {
     rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
     rule([pick(app, "PlaySection"), pick(footer, "BasicFooter")], (p, f) => `body:has(${p}) ${f} { display: none !important; }`),
     rule([pick(glass, "BackgroundGlass"), pick(glass, "Visible"), pick(footer, "BasicFooter")], (g, v, f) =>
-      `body:has(${g}${v}) ${f}${f} { display: flex !important; background: rgba(24, 26, 30, .55) !important; }`),
+      `body:has(${g}${v}) ${f}${f} { display: flex !important; background: transparent !important; }`),
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
       ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(170px); }`),
@@ -178,9 +179,9 @@ export function pagesCss(): string {
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper")], (inner, wrap) =>
       `${inner} ${wrap} { display: none !important; }`),
     rule([pick(recent, "RecentGamesContainer")], c => `${c} { position: relative; }
-      ${c} > .${LOGO_CLASS} { position: absolute; left: 12%; right: 12%; top: 128px; height: 140px; z-index: 2; pointer-events: none;
-        display: flex; align-items: flex-end; justify-content: center; text-align: center;
-        background: var(--amv-logo) var(--amv-logo-place, center bottom) / var(--amv-logo-size, contain) no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
+      ${c} > .${LOGO_CLASS} { position: absolute; left: 12%; right: 12%; top: 52px; height: 240px; z-index: 2; pointer-events: none;
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        background: var(--amv-logo) var(--amv-logo-place, center) / var(--amv-logo-size, contain) no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
         color: #fff; font-size: 36px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
         transition: opacity .3s ease; }
       ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .45s ${EASE} both; }
@@ -271,7 +272,10 @@ function placeLogo(document: Document) {
 
 const LOGO_VARS = ["--amv-logo", "--amv-logo-size", "--amv-logo-place"];
 
-/** Sizes the logo so its visible part covers LOGO_AREA, centred at the bottom of AMV's box. */
+/**
+ * Sizes the logo so its visible part covers LOGO_AREA, centred in AMV's box, which spans the free space
+ * between the top bar and the row of games (so the logo sits halfway between them).
+ */
 function fitLogo(logo: HTMLElement, found: Logo) {
   const rect = logo.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
@@ -284,7 +288,7 @@ function fitLogo(logo: HTMLElement, found: Logo) {
   const fullWidth = width / (right - left);
   const fullHeight = height / (bottom - top);
   const x = rect.width / 2 - (left + (right - left) / 2) * fullWidth;
-  const y = rect.height - bottom * fullHeight;
+  const y = rect.height / 2 - (top + (bottom - top) / 2) * fullHeight;
   logo.style.setProperty("--amv-logo-size", `${fullWidth.toFixed(1)}px ${fullHeight.toFixed(1)}px`);
   logo.style.setProperty("--amv-logo-place", `${x.toFixed(1)}px ${y.toFixed(1)}px`);
 }
@@ -339,5 +343,6 @@ export function Pages() {
   const off = safety.useOff("pages");
   usePages(settings.enabled && settings.pages && !off);
   useLogos(settings.enabled && settings.pages && !off);
+  useQuickStart(settings.enabled && settings.quick_start && !off);
   return null;
 }

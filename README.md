@@ -28,13 +28,20 @@ aside while the search is in use, a side menu or an options menu is open or the 
   menu), folded away until opened. In each, Steam's entries can be hidden (the gamepad skips them; the
   running game and Decky's tab are never hidden) and any Decky plugin can be added: as a tab of its own
   in Quick Access, or as an entry of the STEAM menu that opens it.
-- Options menus (a game's options, power) are rounded glass cards with the same selection.
+- Both side menus float as rounded glass cards with a gap around them. Inside Quick Access (Steam's
+  options and every plugin's) the chosen option has no grey box: its words light up and lean in.
+- Options menus (a game's options, power) and confirmation windows (restart, shut down…) are rounded glass
+  cards with the same selection.
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
+- Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
+  opens its page. Touch still opens the page; a game not installed, or any game while another is running,
+  keeps Steam's usual A.
 - Home, in two parts: first the selected game's art fills the whole screen, with a row of games low on
-  the screen (with room between the capsules) and the game's logo centred above it (its name when it has
-  no logo), as on a console. Logos are measured and drawn at about the same size, whatever their shape; going down reaches Steam's news / friends / recommended tabs. The button legend
+  the screen (with room between the capsules) and the game's logo halfway between the top bar and the row
+  (its name when it has no logo), as on a console. Logos are measured and drawn at about the same size,
+  whatever their shape. Going down reaches Steam's news / friends / recommended tabs. The button legend
   is left out on the home screen.
 - Game page, in two parts as well: the art fills the screen with the logo, and Play, the controller and
   the game settings along the bottom; going down reaches activity / your stuff / community / info. Play is
