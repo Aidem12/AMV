@@ -6,7 +6,7 @@ import re
 import tempfile
 
 # The pieces of the top bar that can be shown or hidden.
-TOP_ITEMS = ("clock", "battery", "wifi", "waves", "avatar")
+TOP_ITEMS = ("clock", "date", "battery", "wifi", "waves", "game", "avatar")
 
 # Hidden menu entries are kept by Steam's own names for them (home, library… and tab numbers).
 ENTRY = re.compile(r"^[a-z0-9_]{1,24}$")
@@ -34,7 +34,7 @@ def default():
         "main_plugins": [],
         "order_main": [],
         "order_quick": [],
-        "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
+        "top": {"clock": True, "date": True, "battery": True, "wifi": True, "waves": True, "game": True, "avatar": False},
     }
 
 

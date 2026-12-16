@@ -1,5 +1,6 @@
 import { Navigation, Router } from "@decky/ui";
 import { useEffect } from "react";
+import { barChosen } from "./barnav";
 import { safety } from "./safety";
 import { mainDocument, modules, pick } from "./steam";
 
@@ -44,7 +45,7 @@ function gameRunning(): boolean {
 function onOk(event: Event) {
   try {
     const id = homeGame(event.target);
-    if (!id || gameRunning()) return;
+    if (!id || gameRunning() || barChosen()) return;
     const app = store()?.GetAppOverviewByAppID(Number(id));
     const run = apps()?.RunGame;
     if (!app?.installed || !app.gameid || app.BIsUnreleased?.() || typeof run !== "function") return;
@@ -58,7 +59,7 @@ function onOk(event: Event) {
 
 function onButton(event: Event) {
   try {
-    if ((event as CustomEvent<{ button?: number }>).detail?.button !== BUTTON_X) return;
+    if ((event as CustomEvent<{ button?: number }>).detail?.button !== BUTTON_X || barChosen()) return;
     const id = homeGame(event.target);
     if (!id) return;
     event.stopPropagation();

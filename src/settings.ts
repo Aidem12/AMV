@@ -15,7 +15,7 @@ export const DEFAULTS: Settings = {
   main_plugins: [],
   order_main: [],
   order_quick: [],
-  top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
+  top: { clock: true, date: true, battery: true, wifi: true, waves: true, game: true, avatar: false },
 };
 
 let current: Settings = DEFAULTS;

@@ -10,7 +10,20 @@ export const CSS = `
   background: radial-gradient(closest-side, rgba(0, 0, 0, var(--amv-shade, .22)), rgba(0, 0, 0, 0));
   transition: opacity .6s ease; }
 .amv-item { display: flex; align-items: center; gap: 8px; animation: amv-item-in .4s cubic-bezier(.2, .8, .2, 1) both; }
-.amv-clock { letter-spacing: .2px; }
+.amv-clock { letter-spacing: .2px; gap: 7px; }
+.amv-date { color: rgba(255, 255, 255, .62); font-weight: 500; }
+.amv-press { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin: 0 -4px; padding: 0; border: 0; border-radius: 50%; background: transparent;
+  color: inherit; cursor: pointer; transition: background .2s ease, box-shadow .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
+  animation-fill-mode: backwards; }
+.amv-game img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+.amv-bell svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
+.amv-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); animation: amv-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.amv-press.amv-nav-focus { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: scale(1.08); }
+.amv-game.amv-nav-focus img { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .9), 0 0 10px rgba(255, 255, 255, .45); }
+.amv-chip-inner.amv-nav-focus { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .7);
+  box-shadow: 0 0 12px rgba(255, 255, 255, .25); transform: scale(1.03); }
 .amv-battery { pointer-events: auto; background: none; border: 0; padding: 6px 0; color: inherit; font: inherit;
   cursor: pointer; line-height: 1; }
 .amv-battery-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
@@ -23,7 +36,7 @@ export const CSS = `
 .amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 34px; max-width: 360px;
   padding: 0 14px 0 5px; border-radius: 17px; border: 1px solid rgba(255, 255, 255, .16);
   background: rgba(255, 255, 255, .1); color: #fff; font: inherit; cursor: pointer;
-  animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) both; transition: background .2s ease, transform .2s ease; }
+  animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) backwards; transition: background .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .amv-chip-inner:active { transform: scale(.96); }
 .amv-chip-inner img, .amv-chip-art { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex: none;
   background: rgba(255, 255, 255, .2); }

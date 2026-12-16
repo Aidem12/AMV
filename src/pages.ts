@@ -135,7 +135,6 @@ export function pagesCss(): string {
   const app = modules("PlaySection", "AppDetailsRoot");
   const backdrop = modules("BackdropGlass", "Backdrop");
   const overlay = modules("LibraryItemOverlayOuterArea", "AppPortraitBannerContainer", "LibraryItemBox");
-  const header = modules("Header", "OverrideHeaderBackground");
   const focusRing = modules("FocusRingRoot", "FocusRing");
 
   return [
@@ -172,7 +171,7 @@ export function pagesCss(): string {
     rule([pick(home, "TabbedContent")], t => `${t} { margin-top: 0 !important; }`),
     rule([pick(home, "RecentSection")], r => `${r} { height: 100vh !important; }`),
     rule([pick(recent, "RecentGamesContainer")], c => `${c} { height: 100vh !important; box-sizing: border-box; display: flex;
-      flex-direction: column; justify-content: flex-end; padding-bottom: 44px !important; }`),
+      flex-direction: column; justify-content: flex-end; padding-bottom: 0 !important; }`),
     rule([pick(recent, "RecentGamesBackgroundContainer"), pick(recent, "RecentGamesBackgroundImages")], (c, i) =>
       `${c}, ${i} { height: 100% !important; -webkit-mask-image: none !important; mask-image: none !important; }
       ${i} > *, ${i} img { height: 100% !important; object-fit: cover; }
@@ -195,7 +194,7 @@ export function pagesCss(): string {
     rule([pick(footer, "BasicFooter")], f => `${f}${f} { display: none !important; }`),
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
-      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(192px); }`),
+      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(140px); }`),
     // Steam's name and play time over the selected game give way to AMV's logo (see useLogos), which
     // stays in one place, centred above the row.
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper")], (inner, wrap) =>
@@ -210,10 +209,6 @@ export function pagesCss(): string {
       ${c}:not(.gpfocuswithin) > .${LOGO_CLASS} { opacity: 0; }`),
     "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
-    // The band Steam draws at the top while a side menu is open floats as a rounded glass pill instead of
-    // a full-width strip with a hard line.
-    rule([pick(header, "Header"), pick(header, "OverrideHeaderBackground")], (h, o) => `${h}${o}::before { inset: 4px 8px !important;
-      border-radius: 999px !important; background: rgba(24, 26, 30, .55) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }
       ${t}.gpfocus { background: rgba(255, 255, 255, .32) !important; color: #fff !important; }`),
     rule([pick(friends, "FriendsPlayingNowBadge")], f => `${f} { background: rgba(255, 255, 255, .18) !important; }`),

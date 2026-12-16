@@ -1,7 +1,7 @@
 import { callable } from "@decky/api";
 
-export type TopItem = "clock" | "battery" | "wifi" | "waves" | "avatar";
-export const TOP_ITEMS: TopItem[] = ["clock", "battery", "wifi", "waves", "avatar"];
+export type TopItem = "clock" | "date" | "battery" | "wifi" | "waves" | "game" | "avatar";
+export const TOP_ITEMS: TopItem[] = ["clock", "date", "battery", "wifi", "waves", "game", "avatar"];
 
 export type Settings = {
   enabled: boolean;

@@ -1,10 +1,12 @@
+import { Navigation, QuickAccessTab, Router } from "@decky/ui";
 import { CSSProperties, Component, ReactNode, useEffect, useRef, useState } from "react";
+import { NAV_ATTRIBUTE, useBarNav } from "./barnav";
 import { createPortal } from "react-dom";
 import { brightnessAt, shadeFor } from "./contrast";
 import { Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
-import { LOW_BATTERY, formatClock, formatRemaining, useBattery, useClock, useOnline } from "./system";
+import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
 import { ROOT, mainDocument, placeSheet, removeSheet } from "./steam";
 import { useWaves } from "./waves";
@@ -66,8 +68,68 @@ function BatteryIcon({ level, charging }: { level: number; charging: boolean }) 
   </svg>;
 }
 
+type Running = { appid: number; icon: string };
+type SteamStores = {
+  appStore?: { GetAppOverviewByAppID(id: number): unknown; GetIconURLForApp?(app: unknown): string };
+  SteamUIStore?: { NavigateToRunningApp?(): void };
+  NotificationStore?: { m_nUnviewedNotifications?: number };
+};
+const stores = () => globalThis as unknown as SteamStores;
+const WATCH_MS = 2000;
+
+/** The game that is open now and its icon (the one Steam shows beside its name in Quick Access). */
+function readRunning(): Running | null {
+  try {
+    const app = (Router as unknown as { MainRunningApp?: { appid?: number } }).MainRunningApp;
+    if (!app?.appid) return null;
+    const store = stores().appStore;
+    const overview = store?.GetAppOverviewByAppID(Number(app.appid));
+    const icon = overview && store?.GetIconURLForApp ? store.GetIconURLForApp(overview) : "";
+    return icon ? { appid: Number(app.appid), icon } : null;
+  } catch {
+    return null;
+  }
+}
+
+function readUnseen(): number {
+  try { return Math.max(0, Number(stores().NotificationStore?.m_nUnviewedNotifications) || 0); } catch { return 0; }
+}
+
+/** Reads something from Steam every couple of seconds while `on` (re-rendering only when it changes). */
+function useWatch<T>(on: boolean, read: () => T, fallback: T): T {
+  const [value, setValue] = useState<T>(fallback);
+  useEffect(() => {
+    if (!on) { setValue(fallback); return; }
+    let last = "";
+    const look = () => {
+      const next = read();
+      const key = JSON.stringify(next);
+      if (key !== last) { last = key; setValue(next); }
+    };
+    look();
+    const timer = setInterval(look, WATCH_MS);
+    return () => clearInterval(timer);
+  }, [on]);
+  return value;
+}
+
+function backToGame() {
+  try { stores().SteamUIStore?.NavigateToRunningApp?.(); } catch { /* nothing open any more */ }
+}
+
+function openNotifications() {
+  try { Navigation.OpenQuickAccessMenu(QuickAccessTab.Notifications); } catch { /* Steam without it */ }
+}
+
+function BellIcon() {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 2.5a6.5 6.5 0 0 0-6.5 6.5v4.2L3.6 16.6c-.4.7.1 1.4.9 1.4h15c.8 0 1.3-.7.9-1.4l-1.9-3.4V9A6.5 6.5 0 0 0 12 2.5Z" />
+    <path d="M9.3 19.5a2.8 2.8 0 0 0 5.4 0Z" />
+  </svg>;
+}
+
 function WifiIcon() {
-  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+  return <svg width="20" height="20" viewBox="0 3 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
     strokeLinecap="round" aria-hidden="true">
     <path d="M3 9.5a14 14 0 0 1 18 0" /><path d="M6.5 13a9 9 0 0 1 11 0" /><path d="M10 16.5a4 4 0 0 1 4 0" />
     <circle cx="12" cy="19.5" r="1" fill="currentColor" />
@@ -81,6 +143,8 @@ function Bar({ document }: { document: Document }) {
   const online = useOnline();
   const now = useClock();
   const waves = useWaves(settings.enabled && settings.top.waves);
+  const running = useWatch(settings.enabled && settings.top.game, readRunning, null);
+  const unseen = useWatch(settings.enabled, readUnseen, 0);
   const [showRemaining, setShowRemaining] = useState(false);
   const remainingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const bar = useRef<HTMLDivElement | null>(null);
@@ -107,7 +171,7 @@ function Bar({ document }: { document: Document }) {
 
   return <>
     {top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
-      <button className="amv-chip-inner" onClick={waves.toggle} aria-label={waves.now.playing ? "Pause" : "Play"}>
+      <button className="amv-chip-inner" {...{ [NAV_ATTRIBUTE]: "" }} onClick={waves.toggle} aria-label={waves.now.playing ? "Pause" : "Play"}>
         {waves.now.cover ? <img src={waves.now.cover} alt="" /> : <span className="amv-chip-art" />}
         <span className="amv-chip-title">{waves.now.title}</span>
         {waves.now.artist && <span className="amv-chip-artist">{waves.now.artist}</span>}
@@ -118,6 +182,10 @@ function Bar({ document }: { document: Document }) {
     </div>}
     <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
+      {top.game && running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
+        onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
+      {unseen > 0 && <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
+        onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>}
       {top.wifi && online && <span className="amv-item amv-wifi" role="img" aria-label="Wi-Fi"><WifiIcon /></span>}
       {top.battery && battery && <button className={`amv-item amv-battery ${low ? "amv-low" : ""} ${battery.charging ? "amv-charging" : ""}`}
         onClick={tapBattery} aria-label={`${Math.round(battery.level * 100)}%`}>
@@ -126,7 +194,10 @@ function Bar({ document }: { document: Document }) {
         </span>}
         <BatteryIcon level={battery.level} charging={battery.charging} />
       </button>}
-      {top.clock && <span className="amv-item amv-clock">{formatClock(now)}</span>}
+      {(top.clock || top.date) && <span className="amv-item amv-clock">
+        {top.date && <span className="amv-date">{formatDate(now)}</span>}
+        {top.clock && formatClock(now)}
+      </span>}
     </div>
   </>;
 }
@@ -148,6 +219,7 @@ export function TopBar() {
   const [host, setHost] = useState<HTMLElement | null>(null);
   const document = mainDocument();
   const off = safety.useOff("topbar");
+  useBarNav(!!document && settings.enabled && !off);
   useEffect(() => {
     if (!document?.body) return;
     placeSheet(document, "bar", CSS + chipYieldCss());

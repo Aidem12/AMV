@@ -33,47 +33,39 @@ export function headerCss(top: TopChoice, room: number): string {
     if (!list.length) return "";
     return `${list.join(",\n")} { display: none !important; }
 .${classes.Header}::after { content: ""; flex: none; width: ${Math.max(0, Math.round(room + BAR_GAP + BAR_EDGE))}px; }
-${searchCss(classes)}
-${buttonsCss(classes)}`;
+${searchCss(classes)}`;
   });
 }
 
 /**
- * The game search in the bar is left out (where it is not the page's title), and the remaining buttons
- * keep to the right with AMV's items.
+ * The game search is left out of the bar (where it is not the page's title), and so is Steam's bell: AMV
+ * draws its own, only while there are notifications not yet seen. The band Steam lays behind the bar
+ * while a menu is open or the bar is chosen stays clear.
  */
 function searchCss(classes: ClassModule): string {
   const search = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
-  if (!search) return "";
   const title = classes.Title ? `:not(:has(.${classes.Title}))` : "";
-  const first = classes.NotificationsIcon ? `.${classes.Header} .${classes.HeaderItem}.${classes.NotificationsIcon}, .${classes.Header} .${classes.HeaderItem}:has(.${classes.NotificationsIcon})` : "";
-  return `.${classes.Header} ${search}${title} { display: none !important; }
-${first ? `${first} { margin-left: auto !important; }` : ""}`;
-}
-
-/**
- * Steam's buttons in the bar (notifications and the like): chosen, a small round glass light centred on
- * the icon, inside the bar's band, instead of Steam's white square.
- */
-function buttonsCss(classes: ClassModule): string {
-  if (!classes.Clickable) return "";
-  const button = `.${classes.Header} .${classes.HeaderItem}.${classes.Clickable}`;
-  return `${button} { transition: background .2s ease; }
-${button}.gpfocus { box-shadow: none !important; color: #fff !important;
-  background: radial-gradient(circle at center, rgba(255, 255, 255, .18) 0 12.5px, rgba(255, 255, 255, .32) 13px 14px, transparent 14.5px) !important; }
-${button}.gpfocus svg { filter: drop-shadow(0 0 5px rgba(255, 255, 255, .55)); }
-${button}.gpfocus svg * { fill: #fff !important; }`;
+  const bell = classes.NotificationsIcon
+    ? `.${classes.Header} .${classes.HeaderItem}.${classes.NotificationsIcon}, .${classes.Header} .${classes.HeaderItem}:has(.${classes.NotificationsIcon})`
+    : "";
+  const band = classes.OverrideHeaderBackground ? `.${classes.Header}.${classes.OverrideHeaderBackground}` : `.${classes.Header}`;
+  return [
+    search && `.${classes.Header} ${search}${title} { display: none !important; }`,
+    bell && `${bell} { display: none !important; }`,
+    `.${classes.Header}, ${band} { background: transparent !important; box-shadow: none !important; border: none !important; }
+${band}::before, .${classes.Header}::before { background: transparent !important; box-shadow: none !important; border: none !important;
+  backdrop-filter: none !important; }`,
+  ].filter(Boolean).join("\n");
 }
 
 /**
  * The song chip belongs to the home screen, and only while nothing else needs that corner: it steps aside
- * while the search is in use, while a side menu is open (Steam marks its blurred backdrop visible) and
+ * while a side menu is open (Steam marks its blurred backdrop visible) and
  * while the volume popup shows (it opens right there) and while an options menu or a confirmation window
  * is open (a game's options, power, restart…). Elsewhere it stays out of the way.
  */
 export function chipYieldCss(): string {
   const away = "opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none;";
-  const box = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
   const glass = modules("BackgroundGlass", "Visible");
   const backdrop = pick(glass, "BackgroundGlass");
   const shown = pick(glass, "Visible");
@@ -83,8 +75,6 @@ export function chipYieldCss(): string {
   const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
   const options = pick(modules("BasicContextMenuModal", "contextMenuItem"), "BasicContextMenuModal");
   const when = [
-    box && `body:has(${box}.gpfocuswithin)`,
-    box && `body:has(${box}:focus-within)`,
     backdrop && shown && `body:has(${backdrop}${shown})`,
     popin && hiddenPopin && `body:has(${popin}:not(${hiddenPopin}))`,
     home && `body:not(:has(${home}))`,

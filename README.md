@@ -14,11 +14,13 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-The game search is left out of the bar; notifications stay Steam's own button, in one evenly spaced
-group with AMV's items, all in the same type and on the same line, and when chosen it lights a small round
-glass circle inside the bar. While a side menu is open, the top band is a rounded glass pill. The button
-legend at the bottom is left out everywhere. The song shows on the home screen only, and steps aside while
-a side menu or an options menu is open or the volume popup shows.
+The game search and Steam's band behind the bar are left out. The bar shows, in one type and on one line:
+the open game's icon, a bell only while there are notifications not yet seen, Wi-Fi, battery, and the date
+beside the clock. On home, Up from the games goes to the bar (the song first); Left and Right move along
+the song, the open game and the bell, A presses the chosen one (play/pause, back to the game, the
+notifications) and Down or B return to the games. The button legend at the bottom is left out everywhere.
+The song shows on the home screen only, and steps aside while a side menu or an options menu is open or
+the volume popup shows.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.

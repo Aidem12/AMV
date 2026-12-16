@@ -139,7 +139,7 @@ function Panel() {
   const pagesOff = safety.useOff("pages");
   const off = barOff || menusOff || pagesOff;
   const label: Record<TopItem, string> = {
-    clock: t.clock, battery: t.battery, wifi: t.wifi, waves: t.waves, avatar: t.avatar,
+    clock: t.clock, date: t.date, battery: t.battery, wifi: t.wifi, waves: t.waves, game: t.game, avatar: t.avatar,
   };
   return <>
     <PanelSection>

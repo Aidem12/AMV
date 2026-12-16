@@ -93,6 +93,15 @@ export function useClock(): Date {
   return now;
 }
 
+/** "mar 16": the short weekday and the day, in Steam's language. */
+export function formatDate(date: Date): string {
+  try {
+    return date.toLocaleDateString(navigator.language || [], { weekday: "short", day: "numeric" }).replace(/[,.]/g, "");
+  } catch {
+    return String(date.getDate());
+  }
+}
+
 export function formatClock(date: Date): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
