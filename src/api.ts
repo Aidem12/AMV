@@ -13,6 +13,7 @@ export type Settings = {
   hide_main: string[];
   hide_quick: string[];
   quick_plugins: string[];
+  main_plugins: string[];
   top: Record<TopItem, boolean>;
 };
 

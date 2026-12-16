@@ -23,7 +23,14 @@ const LOGO_CLASS = "amv-home-logo";
 const LOGO_MS = 200;
 type Overview = { display_name?: string };
 type AppStore = { GetAppOverviewByAppID(id: number): Overview | null; GetCustomLogoImageURLs(app: Overview): string[] };
-const logos = new Map<string, string | null>();
+// Logos come in every shape and with any amount of empty border, so each one is measured once (its
+// visible part, without the transparent border) and drawn to cover about the same area: a small square
+// logo grows, a long or large one shrinks, and none leaves the box.
+type Logo = { url: string; ratio: number; box: [number, number, number, number] };
+const LOGO_AREA = 22000;
+const LOGO_MAX_W = 340;
+const LOGO_MAX_H = 130;
+const logos = new Map<string, Logo | null>();
 const loading = new Set<string>();
 
 function store(): AppStore | undefined {
@@ -43,14 +50,51 @@ function logoUrl(id: string): string {
   return `/assets/${id}/logo.png`;
 }
 
+/** The visible part of a logo, as fractions of the image (the whole image if it cannot be read). */
+function visibleBox(document: Document, image: HTMLImageElement): [number, number, number, number] {
+  try {
+    const scale = Math.min(1, 200 / image.naturalWidth);
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) return [0, 0, 1, 1];
+    context.drawImage(image, 0, 0, width, height);
+    const pixels = context.getImageData(0, 0, width, height).data;
+    let left = width, top = height, right = -1, bottom = -1;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (pixels[(y * width + x) * 4 + 3] > 16) {
+          if (x < left) left = x;
+          if (x > right) right = x;
+          if (y < top) top = y;
+          if (y > bottom) bottom = y;
+        }
+      }
+    }
+    if (right < left || bottom < top) return [0, 0, 1, 1];
+    return [left / width, top / height, (right + 1) / width, (bottom + 1) / height];
+  } catch {
+    return [0, 0, 1, 1];
+  }
+}
+
 /** The logo for `id` once known to load (null when there is none); undefined while finding out. */
-function knownLogo(document: Document, id: string): string | null | undefined {
+function knownLogo(document: Document, id: string): Logo | null | undefined {
   if (logos.has(id)) return logos.get(id);
   if (!loading.has(id)) {
     loading.add(id);
     const url = logoUrl(id);
     const probe = document.createElement("img");
-    probe.onload = () => { loading.delete(id); logos.set(id, probe.naturalWidth > 1 ? url : null); };
+    probe.onload = () => {
+      loading.delete(id);
+      if (probe.naturalWidth <= 1 || probe.naturalHeight <= 1) { logos.set(id, null); return; }
+      const box = visibleBox(document, probe);
+      const ratio = (probe.naturalWidth * (box[2] - box[0])) / (probe.naturalHeight * (box[3] - box[1]));
+      logos.set(id, { url, ratio, box });
+    };
     probe.onerror = () => { loading.delete(id); logos.set(id, null); };
     probe.src = url;
   }
@@ -126,17 +170,17 @@ export function pagesCss(): string {
     rule([pick(app, "PlaySection"), pick(footer, "BasicFooter")], (p, f) => `body:has(${p}) ${f} { display: none !important; }`),
     rule([pick(glass, "BackgroundGlass"), pick(glass, "Visible"), pick(footer, "BasicFooter")], (g, v, f) =>
       `body:has(${g}${v}) ${f}${f} { display: flex !important; background: rgba(24, 26, 30, .55) !important; }`),
-    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .8; }
+    rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
-      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(128px); }`),
+      ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(170px); }`),
     // Steam's name and play time over the selected game give way to AMV's logo (see useLogos), which
     // stays in one place, centred above the row.
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper")], (inner, wrap) =>
       `${inner} ${wrap} { display: none !important; }`),
     rule([pick(recent, "RecentGamesContainer")], c => `${c} { position: relative; }
-      ${c} > .${LOGO_CLASS} { position: absolute; left: 12%; right: 12%; top: 120px; height: 140px; z-index: 2; pointer-events: none;
+      ${c} > .${LOGO_CLASS} { position: absolute; left: 12%; right: 12%; top: 128px; height: 140px; z-index: 2; pointer-events: none;
         display: flex; align-items: flex-end; justify-content: center; text-align: center;
-        background: var(--amv-logo) center bottom / contain no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
+        background: var(--amv-logo) var(--amv-logo-place, center bottom) / var(--amv-logo-size, contain) no-repeat; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, .35));
         color: #fff; font-size: 36px; font-weight: 700; letter-spacing: -.4px; line-height: 1.15; text-shadow: 0 2px 12px rgba(0, 0, 0, .5);
         transition: opacity .3s ease; }
       ${c} > .${LOGO_CLASS}.amv-in { animation: amv-title-in .45s ${EASE} both; }
@@ -209,19 +253,40 @@ function placeLogo(document: Document) {
   const art = container.querySelector(`${inner} .gpfocus img`)?.getAttribute("src") ?? "";
   const id = /(?:assets|customimages)\/(\d+)/.exec(art)?.[1];
   if (!id || logo.dataset.app === id) return;
-  const url = knownLogo(document, id);
-  if (url === undefined) return;
-  if (url) {
-    logo.style.setProperty("--amv-logo", `url("${url}")`);
+  const found = knownLogo(document, id);
+  if (found === undefined) return;
+  if (found) {
+    logo.style.setProperty("--amv-logo", `url("${found.url}")`);
+    fitLogo(logo, found);
     logo.textContent = "";
   } else {
-    logo.style.removeProperty("--amv-logo");
+    for (const name of LOGO_VARS) logo.style.removeProperty(name);
     logo.textContent = gameName(id);
   }
   logo.dataset.app = id;
   logo.classList.remove("amv-in");
   void logo.offsetWidth;
   logo.classList.add("amv-in");
+}
+
+const LOGO_VARS = ["--amv-logo", "--amv-logo-size", "--amv-logo-place"];
+
+/** Sizes the logo so its visible part covers LOGO_AREA, centred at the bottom of AMV's box. */
+function fitLogo(logo: HTMLElement, found: Logo) {
+  const rect = logo.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  let width = Math.sqrt(LOGO_AREA * found.ratio);
+  let height = width / found.ratio;
+  const shrink = Math.min(1, Math.min(LOGO_MAX_W, rect.width) / width, Math.min(LOGO_MAX_H, rect.height) / height);
+  width *= shrink;
+  height *= shrink;
+  const [left, top, right, bottom] = found.box;
+  const fullWidth = width / (right - left);
+  const fullHeight = height / (bottom - top);
+  const x = rect.width / 2 - (left + (right - left) / 2) * fullWidth;
+  const y = rect.height - bottom * fullHeight;
+  logo.style.setProperty("--amv-logo-size", `${fullWidth.toFixed(1)}px ${fullHeight.toFixed(1)}px`);
+  logo.style.setProperty("--amv-logo-place", `${x.toFixed(1)}px ${y.toFixed(1)}px`);
 }
 
 function removeLogos(document: Document | null) {

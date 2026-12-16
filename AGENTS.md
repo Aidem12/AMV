@@ -26,12 +26,17 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   Access) and AMV's style sheets in them.
 - `src/topbar.tsx`: the bar, drawn in Steam's window over the place of the hidden status items.
 - `src/native.ts`: hides Steam's header items AMV replaces, finds their place, and says when the song
-  chip steps aside (search, side menus, volume, any page but home).
-- `src/menus.ts`: glass for the STEAM and Quick Access menu windows.
+  chip steps aside (search, side menus, options menus, volume, any page but home).
+- `src/menus.ts`: glass for the STEAM and Quick Access menu windows, and the rounded options menus
+  (a game's options, power) in the main window.
 - `src/entries.ts`: hides chosen menu entries (Steam's own keys / tab ids) and makes the gamepad skip
   them by wrapping the nav node `GetFocusable` while AMV runs.
 - `src/quicktabs.tsx`: chosen plugins as Quick Access tabs, added to Steam's tab list through a wrapper
   around Decky's `tabsHook.render` (removed, with the tabs, when AMV stops).
+- `src/mainplugins.tsx`: chosen plugins as STEAM menu entries. While some plugin is chosen, the shared
+  `SP_JSX.jsxs` is wrapped and only the STEAM menu's list (a column `role="menu"` whose entries include
+  Steam's `power` key) gets extra entries of Steam's own entry type; given back when AMV stops.
+- Settings are read again at boot until AMV's backend answers (it can start after the interface).
 - `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).
 - `src/contrast.ts`: automatic contrast from the picture under the bar.

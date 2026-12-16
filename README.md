@@ -15,7 +15,7 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
 Search and notifications stay Steam's own buttons. The song shows on the home screen only, and steps
-aside while the search is in use, a side menu is open or the volume popup shows.
+aside while the search is in use, a side menu or an options menu is open or the volume popup shows.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
@@ -24,15 +24,17 @@ aside while the search is in use, a side menu is open or the volume popup shows.
 - The STEAM menu's options slide in one after another each time it opens.
 - With a game running the glass is deeper, so a bright game behind never washes the text out; the game's
   own menu (resume, controller, notes, recordings, exit) is the same grey as the STEAM menu.
-- Entries of both menus can be hidden from AMV's panel ("Menu options", folded away until opened). The
-  gamepad skips hidden entries. The running game and Decky's tab are never hidden.
-- Any Decky plugin can also get a Quick Access tab of its own, next to Steam's, from the same section.
+- AMV's panel has a section for each menu ("Right panel" for Quick Access, "Left panel" for the STEAM
+  menu), folded away until opened. In each, Steam's entries can be hidden (the gamepad skips them; the
+  running game and Decky's tab are never hidden) and any Decky plugin can be added: as a tab of its own
+  in Quick Access, or as an entry of the STEAM menu that opens it.
+- Options menus (a game's options, power) are rounded glass cards with the same selection.
 
 ### Home and game pages
 - Game capsules are rounded, with a soft white ring around the selected one.
 - Home, in two parts: first the selected game's art fills the whole screen, with a row of games low on
   the screen (with room between the capsules) and the game's logo centred above it (its name when it has
-  no logo), as on a console; going down reaches Steam's news / friends / recommended tabs. The button legend
+  no logo), as on a console. Logos are measured and drawn at about the same size, whatever their shape; going down reaches Steam's news / friends / recommended tabs. The button legend
   is left out on the home screen.
 - Game page, in two parts as well: the art fills the screen with the logo, and Play, the controller and
   the game settings along the bottom; going down reaches activity / your stuff / community / info. Play is
@@ -41,7 +43,7 @@ aside while the search is in use, a side menu is open or the volume popup shows.
 
 Each part has its own switch in AMV's panel.
 
-Coming next: plugin shortcuts in the STEAM menu, and reordering entries.
+Coming next: reordering entries.
 
 ## How it stays safe
 

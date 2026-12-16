@@ -11,6 +11,7 @@ export const DEFAULTS: Settings = {
   hide_main: [],
   hide_quick: [],
   quick_plugins: [],
+  main_plugins: [],
   top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
 };
 
@@ -26,12 +27,26 @@ function publish(next: Settings) {
 
 export function settings(): Settings { return current; }
 
+const LOAD_TRIES = 20;
+const LOAD_WAIT_MS = 1500;
+
+/**
+ * Reads the saved settings. At boot AMV's backend can still be starting, so a failed read is tried
+ * again a few times (otherwise the hidden entries and the other choices would only come back after
+ * the next change).
+ */
 export async function loadSettings() {
-  try {
-    const value = await getSettings();
-    if (value) publish(value);
-  } catch {
-    // The defaults stay; the next change tries to save again.
+  for (let attempt = 0; attempt < LOAD_TRIES; attempt++) {
+    try {
+      const value = await getSettings();
+      if (value) {
+        publish(value);
+        return;
+      }
+    } catch {
+      // Not ready yet.
+    }
+    await new Promise(resolve => setTimeout(resolve, LOAD_WAIT_MS));
   }
 }
 

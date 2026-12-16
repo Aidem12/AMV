@@ -1,9 +1,10 @@
 import { Router } from "@decky/ui";
 import { useEffect } from "react";
 import { useEntries } from "./entries";
+import { useMainPlugins } from "./mainplugins";
 import { usePluginTabs } from "./quicktabs";
 import { safety } from "./safety";
-import { MAIN_MENU, QUICK_ACCESS, modules, placeSheet, removeSheet, rules, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, mainDocument, modules, placeSheet, removeSheet, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
 
 // Glass for the STEAM menu (left) and the Quick Access menu (right): Steam's solid dark panels become
@@ -85,6 +86,29 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; }` : ""}
   return css ? css + KEYFRAMES : "";
 }
 
+/**
+ * Steam's option menus (a game's options, power, and the other lists that open in the middle of the
+ * screen): a rounded glass card, and, as in the side menus, the chosen option is its words lighting up
+ * and leaning in, with no box around them.
+ */
+export function contextMenuCss(): string {
+  return rules(modules("BasicContextMenuModal", "BasicContextMenuContainer", "contextMenuItem"), c => `
+.${c.BasicContextMenuContainer} { background: rgba(24, 26, 30, .82) !important; border: 1px solid rgba(255, 255, 255, .1) !important;
+  border-radius: 18px !important; overflow: hidden !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .45) !important;
+  backdrop-filter: blur(24px); padding: 8px 0 !important; animation: amv-card-in .3s ${EASE} both; }
+${c.contextMenuContents ? `.${c.contextMenuContents} { background: transparent !important; }` : ""}
+.${c.contextMenuItem} { background: transparent !important; box-shadow: none !important; ${DIM}
+  padding-left: 22px !important; margin-top: 0 !important; margin-bottom: 0 !important;
+  transition: color .2s ease, transform .25s ${EASE}, text-shadow .2s ease; }
+.${c.contextMenuItem}.gpfocus, .${c.contextMenuItem}:hover${c.Focused ? `, .${c.contextMenuItem}.${c.Focused}` : ""} {
+  color: #fff !important; font-weight: 700; transform: translateX(6px); text-shadow: 0 0 10px rgba(255, 255, 255, .45); }
+${c.Destructive ? `.${c.contextMenuItem}.${c.Destructive} { color: rgba(255, 150, 150, .7) !important; }
+.${c.contextMenuItem}.${c.Destructive}.gpfocus { color: #ffb0b0 !important; }` : ""}
+${c.ContextMenuSeparator ? `.${c.ContextMenuSeparator} { background: rgba(255, 255, 255, .1) !important; height: 1px !important; margin: 6px 20px !important; border: none !important; }` : ""}
+${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}
+@keyframes amv-card-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }`);
+}
+
 function gameRunning(): boolean {
   try { return !!(Router as unknown as { MainRunningApp?: unknown })?.MainRunningApp; } catch { return false; }
 }
@@ -93,12 +117,16 @@ function gameRunning(): boolean {
 export function useMenus(on: boolean) {
   useEffect(() => {
     if (!on) return;
-    const places: Array<[string, () => string]> = [[MAIN_MENU, mainMenuCss], [QUICK_ACCESS, quickAccessCss]];
+    const places: Array<[() => Document | null, () => string]> = [
+      [() => windowDocument(MAIN_MENU), mainMenuCss],
+      [() => windowDocument(QUICK_ACCESS), quickAccessCss],
+      [mainDocument, contextMenuCss],
+    ];
     const touched = new Set<Document>();
     const check = () => {
       try {
-        for (const [id, css] of places) {
-          const document = windowDocument(id);
+        for (const [find, css] of places) {
+          const document = find();
           const text = document && css();
           if (!document || !text) continue;
           placeSheet(document, KEY, text);
@@ -133,5 +161,6 @@ export function Menus() {
   useMenus(settings.enabled && settings.menus && !off);
   useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
   usePluginTabs(settings.enabled && !off, settings.quick_plugins);
+  useMainPlugins(settings.enabled && !off, settings.main_plugins);
   return null;
 }

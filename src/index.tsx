@@ -5,6 +5,7 @@ import { IoChevronDown, IoChevronForward, IoSparklesOutline } from "react-icons/
 import { TOP_ITEMS, TopItem } from "./api";
 import { strings } from "./i18n";
 import { MAIN_ENTRIES, QUICK_ENTRIES, releaseFocus } from "./entries";
+import { releaseMainPlugins } from "./mainplugins";
 import { Menus } from "./menus";
 import { pluginNames, releaseTabs } from "./quicktabs";
 import { Pages } from "./pages";
@@ -17,48 +18,62 @@ const BAR = "AMVTopBar";
 const MENUS = "AMVMenus";
 const PAGES = "AMVPages";
 
-/** Lets the user hide entries of both side menus; folded away until asked for, so the panel stays short. */
-function MenuEntries() {
-  const t = strings();
+type Side = {
+  title: string;
+  entries: readonly string[];
+  labels: Record<string, string>;
+  hidden: "hide_main" | "hide_quick";
+  plugins: "main_plugins" | "quick_plugins";
+};
+
+/**
+ * One side menu: its own entries (on = shown) and then every plugin (on = added to that menu). Folded
+ * away until asked for, so the panel stays short; the title counts what differs from Steam.
+ */
+function SidePanel({ side }: { side: Side }) {
   const settings = useSettings();
   const [open, setOpen] = useState(false);
-  const toggle = (list: "hide_main" | "hide_quick", key: string, visible: boolean) => {
-    const current = settings[list].filter(item => item !== key);
-    void updateSettings({ [list]: visible ? current : [...current, key] });
+  const hidden = settings[side.hidden];
+  const added = settings[side.plugins];
+  const showEntry = (key: string, visible: boolean) => {
+    const current = hidden.filter(item => item !== key);
+    void updateSettings({ [side.hidden]: visible ? current : [...current, key] });
   };
-  const hidden = settings.hide_main.length + settings.hide_quick.length;
+  const addPlugin = (name: string, on: boolean) => {
+    const current = added.filter(item => item !== name);
+    void updateSettings({ [side.plugins]: on ? [...current, name] : current });
+  };
   const plugins = open ? pluginNames() : [];
-  const togglePlugin = (name: string, on: boolean) => {
-    const current = settings.quick_plugins.filter(item => item !== name);
-    void updateSettings({ quick_plugins: on ? [...current, name] : current });
-  };
+  const changes = hidden.length + added.length;
   return <PanelSection>
     <PanelSectionRow>
       <ButtonItem layout="below" onClick={() => setOpen(!open)}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-          <span>{t.menuEntries}{hidden ? ` · ${hidden}` : ""}</span>
+          <span>{side.title}{changes ? ` · ${changes}` : ""}</span>
           {open ? <IoChevronDown /> : <IoChevronForward />}
         </div>
       </ButtonItem>
     </PanelSectionRow>
     {open && <>
-      <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.steamMenu}</div></PanelSectionRow>
-      {MAIN_ENTRIES.map(key => <PanelSectionRow key={`m-${key}`}>
-        <ToggleField label={t.main[key] ?? key} checked={!settings.hide_main.includes(key)}
-          onChange={visible => toggle("hide_main", key, visible)} />
+      {side.entries.map(key => <PanelSectionRow key={`e-${key}`}>
+        <ToggleField label={side.labels[key] ?? key} checked={!hidden.includes(key)}
+          onChange={visible => showEntry(key, visible)} />
       </PanelSectionRow>)}
-      <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.quickAccess}</div></PanelSectionRow>
-      {QUICK_ENTRIES.map(key => <PanelSectionRow key={`q-${key}`}>
-        <ToggleField label={t.quick[key] ?? key} checked={!settings.hide_quick.includes(key)}
-          onChange={visible => toggle("hide_quick", key, visible)} />
-      </PanelSectionRow>)}
-      {plugins.length > 0 && <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{t.quickPlugins}</div></PanelSectionRow>}
+      {plugins.length > 0 && <PanelSectionRow><div className={staticClasses.PanelSectionTitle}>{strings().plugins}</div></PanelSectionRow>}
       {plugins.map(name => <PanelSectionRow key={`p-${name}`}>
-        <ToggleField label={name} checked={settings.quick_plugins.includes(name)}
-          onChange={on => togglePlugin(name, on)} />
+        <ToggleField label={name} checked={added.includes(name)}
+          onChange={on => addPlugin(name, on)} />
       </PanelSectionRow>)}
     </>}
   </PanelSection>;
+}
+
+function MenuEntries() {
+  const t = strings();
+  return <>
+    <SidePanel side={{ title: t.rightPanel, entries: QUICK_ENTRIES, labels: t.quick, hidden: "hide_quick", plugins: "quick_plugins" }} />
+    <SidePanel side={{ title: t.leftPanel, entries: MAIN_ENTRIES, labels: t.main, hidden: "hide_main", plugins: "main_plugins" }} />
+  </>;
 }
 
 function Panel() {
@@ -131,6 +146,7 @@ export default definePlugin(() => {
       removeEverything();
       releaseFocus();
       releaseTabs();
+      releaseMainPlugins();
     },
   };
 });

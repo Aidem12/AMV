@@ -12,7 +12,7 @@ TOP_ITEMS = ("clock", "battery", "wifi", "waves", "avatar")
 ENTRY = re.compile(r"^[a-z0-9_]{1,24}$")
 MAX_ENTRIES = 32
 LISTS = ("hide_main", "hide_quick")
-# Plugins shown as Quick Access tabs, by their name as Decky lists them.
+# Plugins shown as Quick Access tabs and as STEAM menu entries, by their name as Decky lists them.
 PLUGIN = re.compile(r"^[^\x00-\x1f]{1,64}$")
 
 
@@ -27,6 +27,7 @@ def default():
         "hide_main": [],
         "hide_quick": [],
         "quick_plugins": [],
+        "main_plugins": [],
         "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
     }
 
@@ -53,7 +54,8 @@ def clean(data):
         settings[key] = _flag(data.get(key), settings[key])
     for key in LISTS:
         settings[key] = _entries(data.get(key))
-    settings["quick_plugins"] = _entries(data.get("quick_plugins"), PLUGIN)
+    for key in ("quick_plugins", "main_plugins"):
+        settings[key] = _entries(data.get(key), PLUGIN)
     top = data.get("top")
     if isinstance(top, dict):
         for key in TOP_ITEMS:

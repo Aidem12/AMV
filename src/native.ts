@@ -30,7 +30,8 @@ export function headerCss(top: TopChoice): string {
 /**
  * The song chip belongs to the home screen, and only while nothing else needs that corner: it steps aside
  * while the search is in use, while a side menu is open (Steam marks its blurred backdrop visible) and
- * while the volume popup shows (it opens right there). Elsewhere it stays out of the way.
+ * while the volume popup shows (it opens right there) and while an options menu is open (a game's
+ * options, power…). Elsewhere it stays out of the way.
  */
 export function chipYieldCss(): string {
   const away = "opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none;";
@@ -42,12 +43,14 @@ export function chipYieldCss(): string {
   const popin = pick(volume, "VolumePopin");
   const hiddenPopin = pick(volume, "VolumePopinHidden");
   const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
+  const options = pick(modules("BasicContextMenuModal", "contextMenuItem"), "BasicContextMenuModal");
   const when = [
     box && `body:has(${box}.gpfocuswithin)`,
     box && `body:has(${box}:focus-within)`,
     backdrop && shown && `body:has(${backdrop}${shown})`,
     popin && hiddenPopin && `body:has(${popin}:not(${hiddenPopin}))`,
     home && `body:not(:has(${home}))`,
+    options && `body:has(${options})`,
   ].filter(Boolean) as string[];
   return when.length ? `${when.map(condition => `${condition} .amv-chip`).join(",\n")} { ${away} }` : "";
 }
