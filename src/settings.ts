@@ -13,6 +13,8 @@ export const DEFAULTS: Settings = {
   hide_quick: [],
   quick_plugins: [],
   main_plugins: [],
+  order_main: [],
+  order_quick: [],
   top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
 };
 

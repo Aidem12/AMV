@@ -14,7 +14,9 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-Search and notifications stay Steam's own buttons. The song shows on the home screen only, and steps
+Search and notifications stay Steam's own buttons, in one evenly spaced group with AMV's items, all in
+the same type and on the same line. While a side menu is open, the top band and the button legend at the
+bottom are rounded glass pills. The song shows on the home screen only, and steps
 aside while the search is in use, a side menu or an options menu is open or the volume popup shows.
 
 ### Side menus
@@ -27,14 +29,19 @@ aside while the search is in use, a side menu or an options menu is open or the 
 - AMV's panel has a section for each menu ("Right panel" for Quick Access, "Left panel" for the STEAM
   menu), folded away until opened. In each, Steam's entries can be hidden (the gamepad skips them; the
   running game and Decky's tab are never hidden) and any Decky plugin can be added: as a tab of its own
-  in Quick Access, or as an entry of the STEAM menu that opens it.
+  in Quick Access, or as an entry of the STEAM menu that opens it. Each section also has the menu's
+  order: select an entry, press A, move it with the D-pad and press A again.
 - Both side menus float as rounded glass cards with a gap around them. Inside Quick Access (Steam's
   options and every plugin's) the chosen option has no grey box: its words light up and lean in.
 - Options menus (a game's options, power) and confirmation windows (restart, shut down…) are rounded glass
   cards with the same selection.
 
 ### Home and game pages
-- Game capsules are rounded, with a soft white ring around the selected one.
+- Game capsules show only their art (no compatibility, update or "new" badges), rounded, with a soft
+  white ring around the selected one, which rises a little. "See more in the library" is a glass card
+  with the same ring.
+- Changing game on home, the new art fades in over the old one; option menus, Quick Access options and
+  the panels' content slide in one after another.
 - Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
   opens its page. Touch still opens the page; a game not installed, or any game while another is running,
   keeps Steam's usual A.

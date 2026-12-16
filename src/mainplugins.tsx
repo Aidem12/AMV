@@ -1,5 +1,6 @@
 import { Navigation, QuickAccessTab } from "@decky/ui";
 import { ReactNode, useEffect } from "react";
+import { PLUGIN_ID, arrangeBy } from "./order";
 import { safety } from "./safety";
 
 // Plugins as entries of the STEAM menu (left), next to Steam's own (home, library, settings…). Choosing
@@ -21,6 +22,7 @@ type Runtime = { jsx: Jsx; jsxs: Jsx };
 const KEY_PREFIX = "amv-plugin-";
 const ANCHOR = "power";
 let wanted: string[] = [];
+let order: string[] = [];
 let wrapped: { runtime: Runtime; original: Jsx; wrapper: Jsx } | null = null;
 
 function loader(): Loader | undefined {
@@ -60,8 +62,15 @@ function withPlugins(props: Record<string, unknown>, jsx: Jsx): Record<string, u
       onGamepadFocus: () => undefined,
     }, KEY_PREFIX + name)];
   });
-  if (!added.length) return null;
-  return { ...props, children: [[...list.slice(0, anchor), ...added, ...list.slice(anchor)], ...children.slice(1)] };
+  if (!added.length && !order.length) return null;
+  const entries = arrangeBy([...list.slice(0, anchor), ...(added as Element[]), ...list.slice(anchor)], entryId, order);
+  return { ...props, children: [entries, ...children.slice(1)] };
+}
+
+function entryId(element: Element): string | null {
+  const key = element?.key;
+  if (typeof key !== "string") return null;
+  return key.startsWith(KEY_PREFIX) ? PLUGIN_ID + key.slice(KEY_PREFIX.length) : key;
 }
 
 function wrap(): boolean {
@@ -70,7 +79,7 @@ function wrap(): boolean {
   if (!shared || typeof shared.jsxs !== "function" || typeof shared.jsx !== "function") return false;
   const original = shared.jsxs;
   const wrapper: Jsx = function (this: unknown, type, props, key) {
-    if (wanted.length && wrapped?.wrapper === wrapper && props) {
+    if ((wanted.length || order.length) && wrapped?.wrapper === wrapper && props) {
       try {
         const changed = withPlugins(props, shared.jsx);
         if (changed) return original.call(this, type, changed, key);
@@ -88,22 +97,28 @@ function wrap(): boolean {
 /** Gives Steam its JSX helper back (or, if another plugin wrapped it after AMV, just stops adding). */
 export function releaseMainPlugins() {
   wanted = [];
+  order = [];
   if (!wrapped) return;
   if (wrapped.runtime.jsxs === wrapped.wrapper) wrapped.runtime.jsxs = wrapped.original;
   wrapped = null;
 }
 
-/** Keeps an entry in the STEAM menu for each plugin in `names` while `on` (shown from its next opening). */
-export function useMainPlugins(on: boolean, names: string[]) {
+/**
+ * Keeps an entry in the STEAM menu for each plugin in `names`, and the entries in `sequence`, while `on`
+ * (shown from the menu's next opening).
+ */
+export function useMainPlugins(on: boolean, names: string[], sequence: string[]) {
   const list = names.join("\n");
+  const ordered = sequence.join("\n");
   useEffect(() => {
-    if (!on || !list) return;
-    wanted = list.split("\n");
+    if (!on || (!list && !ordered)) return;
+    wanted = list ? list.split("\n") : [];
+    order = ordered ? ordered.split("\n") : [];
     try {
       wrap();
     } catch (error) {
       safety.failed("menus", error);
     }
     return () => releaseMainPlugins();
-  }, [on, list]);
+  }, [on, list, ordered]);
 }

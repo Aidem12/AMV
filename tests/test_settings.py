@@ -51,6 +51,11 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(settings.clean({"quick_start": True})["quick_start"])
         self.assertFalse(settings.clean({"quick_start": "yes"})["quick_start"])
 
+    def test_orders_keep_entries_and_plugins(self):
+        value = settings.clean({"order_quick": ["5", "3", "p:Waves", "p:", "BAD KEY", "3"], "order_main": "home"})
+        self.assertEqual(value["order_quick"], ["5", "3", "p:Waves"])
+        self.assertEqual(value["order_main"], [])
+
     def test_main_plugins_keep_names(self):
         value = settings.clean({"main_plugins": ["Waves", "Waves", "", 3]})
         self.assertEqual(value["main_plugins"], ["Waves"])

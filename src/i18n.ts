@@ -19,6 +19,7 @@ const en = {
   rightPanel: "Right panel",
   leftPanel: "Left panel",
   plugins: "Plugins",
+  order: "Order",
   main: {
     home: "Home", library: "Library", store: "Store", chat: "Friends & chat",
     media: "Media", downloads: "Downloads", settings: "Settings", power: "Power",
@@ -47,6 +48,7 @@ const es: typeof en = {
   rightPanel: "Panel derecho",
   leftPanel: "Panel izquierdo",
   plugins: "Plugins",
+  order: "Orden",
   main: {
     home: "Inicio", library: "Biblioteca", store: "Tienda", chat: "Amigos y chat",
     media: "Multimedia", downloads: "Descargas", settings: "Configuraciones", power: "Encender/Apagar",

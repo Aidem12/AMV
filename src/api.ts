@@ -15,6 +15,8 @@ export type Settings = {
   hide_quick: string[];
   quick_plugins: string[];
   main_plugins: string[];
+  order_main: string[];
+  order_quick: string[];
   top: Record<TopItem, boolean>;
 };
 

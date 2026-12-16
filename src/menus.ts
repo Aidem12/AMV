@@ -41,6 +41,7 @@ const STAGGER = Array.from({ length: 12 }, (_, index) => index);
 const KEYFRAMES = `
 @keyframes amv-menu-in { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 @keyframes amv-tab-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes amv-field-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { [data-amv-motion] * { animation: none !important; } }`;
 
 /** Items slide in one after another each time the menu opens (Steam marks the open menu). */
@@ -54,10 +55,12 @@ export function mainMenuCss(): string {
 .${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
 .${c.Menu}:has(.${c.RunningAppIcon}) { ${DEEP} }
 .${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
+.${c.Item} { max-width: 100% !important; box-sizing: border-box !important; padding-left: 16px !important; padding-right: 12px !important; }
+.${c.Item} .${c.ItemLabel} { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
 .${c.Item} .${c.ItemLabel}, .${c.Item} .${c.ItemIcon} { ${DIM} ${MOVE} }
 .${c.Item} .${c.ItemIcon} svg { fill: currentColor; }
 .${c.Item}.${c.Active} .${c.ItemLabel}, .${c.Item}.${c.Active} .${c.ItemIcon} { color: rgba(255, 255, 255, .9) !important; }
-.${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; font-weight: 700; transform: translateX(4px); }
+.${c.Item}.gpfocus .${c.ItemLabel} { color: #fff !important; font-weight: 700; transform: translateX(3px); }
 .${c.Item}.gpfocus .${c.ItemIcon} { ${LIT} transform: translateX(4px) scale(1.12); }
 .${c.ActiveDot} { background: #fff !important; box-shadow: none !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
@@ -76,7 +79,7 @@ ${c.RunnningAppSeparator ? `.${c.RunnningAppSeparator} { background-image: linea
  * The options inside Quick Access (Steam's and every plugin's): no grey box around the chosen one; as in
  * the STEAM menu, its words light up and lean in and its icon glows.
  */
-function quickFieldsCss(menu: string): string {
+function quickFieldsCss(menu: string, open: string | undefined): string {
   return rules(modules("Field", "HighlightOnFocus", "FieldLabel"), f => `
 .${menu} .${f.Field}.${f.HighlightOnFocus}, .${menu} .${f.Field}.${f.HighlightOnFocus}.gpfocus,
 .${menu} .${f.Field}.${f.HighlightOnFocus}.gpfocuswithin { background: transparent !important; }
@@ -84,7 +87,9 @@ function quickFieldsCss(menu: string): string {
 .${menu} .${f.FieldLabel} { color: rgba(255, 255, 255, .7) !important; ${MOVE} }
 .${menu} .${f.Field}.gpfocuswithin .${f.FieldLabel} { color: #fff !important; font-weight: 700; transform: translateX(4px); }
 .${menu} .${f.Field} svg { transition: filter .2s ease; }
-.${menu} .${f.Field}.gpfocuswithin > * svg:first-child { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6)); }`);
+.${menu} .${f.Field}.gpfocuswithin > * svg:first-child { filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6)); }
+${open ? `.${open} .${menu} .${f.Field} { animation: amv-field-in .4s ${EASE} backwards; }
+${STAGGER.map(i => `.${open} .${menu} .${f.Field}:nth-child(${i + 1}) { animation-delay: ${60 + i * 25}ms; }`).join("\n")}` : ""}`);
 }
 
 export function quickAccessCss(): string {
@@ -99,10 +104,11 @@ ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after
 .${c.Tab}.${c.Selected} { color: rgba(255, 255, 255, .92) !important; }
 .${c.Tab}.gpfocus { color: #fff !important; transform: scale(1.15); ${LIT} }
 .${c.Tab} { animation: amv-tab-in .35s ${EASE} both; }
-.${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: #fff !important;
-  border: none !important; box-shadow: none !important; transition: background .2s ease; }
-.${c.QuickAccessMenu} .DialogButton.gpfocus { background: rgba(255, 255, 255, .2) !important; color: #fff !important; }
-${quickFieldsCss(c.QuickAccessMenu)}`);
+.${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .85) !important;
+  border: none !important; box-shadow: none !important; border-radius: 999px !important;
+  transition: background .2s ease, color .2s ease, transform .25s ${EASE}; }
+.${c.QuickAccessMenu} .DialogButton.gpfocus { background: #fff !important; color: #0a0a0c !important; font-weight: 700; transform: scale(1.02); }
+${quickFieldsCss(c.QuickAccessMenu, c.Open)}`);
   return css ? css + KEYFRAMES : "";
 }
 
@@ -129,7 +135,8 @@ function dialogCss(): string {
   transition: background .2s ease, color .2s ease, transform .25s ${EASE}; }
 .GenericDialogBase .DialogButton.gpfocus, .GenericDialogBase .DialogButton:hover { background: #fff !important; color: #0a0a0c !important;
   font-weight: 700; transform: scale(1.03); }
-@keyframes amv-card-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }`;
+@keyframes amv-card-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes amv-option-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }`;
 }
 
 function optionsCss(): string {
@@ -138,6 +145,7 @@ function optionsCss(): string {
   border-radius: 18px !important; overflow: hidden !important; box-shadow: 0 18px 50px rgba(0, 0, 0, .45) !important;
   backdrop-filter: blur(24px); padding: 8px 0 !important; animation: amv-card-in .3s ${EASE} both; }
 ${c.contextMenuContents ? `.${c.contextMenuContents} { background: transparent !important; }` : ""}
+${STAGGER.map(i => `.${c.contextMenuItem}:nth-child(${i + 1}) { animation: amv-option-in .32s ${EASE} ${80 + i * 30}ms backwards; }`).join("\n")}
 .${c.contextMenuItem} { background: transparent !important; box-shadow: none !important; ${DIM}
   padding-left: 22px !important; margin-top: 0 !important; margin-bottom: 0 !important;
   transition: color .2s ease, transform .25s ${EASE}, text-shadow .2s ease; }
@@ -200,7 +208,7 @@ export function Menus() {
   const off = safety.useOff("menus");
   useMenus(settings.enabled && settings.menus && !off);
   useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
-  usePluginTabs(settings.enabled && !off, settings.quick_plugins);
-  useMainPlugins(settings.enabled && !off, settings.main_plugins);
+  usePluginTabs(settings.enabled && !off, settings.quick_plugins, settings.order_quick);
+  useMainPlugins(settings.enabled && !off, settings.main_plugins, settings.order_main);
   return null;
 }

@@ -14,6 +14,9 @@ MAX_ENTRIES = 32
 LISTS = ("hide_main", "hide_quick")
 # Plugins shown as Quick Access tabs and as STEAM menu entries, by their name as Decky lists them.
 PLUGIN = re.compile(r"^[^\x00-\x1f]{1,64}$")
+# The order of a side menu: Steam's entry names and "p:<plugin name>".
+ORDER_ITEM = re.compile(r"^(p:[^\x00-\x1f]{1,64}|[a-z0-9_]{1,24})$")
+ORDERS = ("order_main", "order_quick")
 
 
 def default():
@@ -29,6 +32,8 @@ def default():
         "hide_quick": [],
         "quick_plugins": [],
         "main_plugins": [],
+        "order_main": [],
+        "order_quick": [],
         "top": {"clock": True, "battery": True, "wifi": True, "waves": True, "avatar": False},
     }
 
@@ -57,6 +62,8 @@ def clean(data):
         settings[key] = _entries(data.get(key))
     for key in ("quick_plugins", "main_plugins"):
         settings[key] = _entries(data.get(key), PLUGIN)
+    for key in ORDERS:
+        settings[key] = _entries(data.get(key), ORDER_ITEM)
     top = data.get("top")
     if isinstance(top, dict):
         for key in TOP_ITEMS:

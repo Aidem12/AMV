@@ -107,6 +107,12 @@ function sheet(): string {
   return cached || (cached = pagesCss());
 }
 
+/** Hides whichever of the capsule's badges Steam still has (each one on its own). */
+function badges(found: Array<string | null>): string {
+  const list = found.filter(Boolean);
+  return list.length ? `${list.join(", ")} { display: none !important; }` : "";
+}
+
 export function pagesCss(): string {
   const search = modules("SearchAndTitleContainer", "SearchFieldBackground", "SearchBox");
   const capsule = modules("LibraryItemBox", "Capsule", "AppPortraitBanner");
@@ -129,6 +135,8 @@ export function pagesCss(): string {
   const app = modules("PlaySection", "AppDetailsRoot");
   const glass = modules("BackgroundGlass", "Visible");
   const backdrop = modules("BackdropGlass", "Backdrop");
+  const overlay = modules("LibraryItemOverlayOuterArea", "AppPortraitBannerContainer", "LibraryItemBox");
+  const header = modules("Header", "OverrideHeaderBackground");
 
   return [
     rule([pick(search, "SearchAndTitleContainer")], c => `${c} { background: transparent !important; } ${c} svg { color: #fff !important; fill: #fff; }`),
@@ -139,8 +147,18 @@ export function pagesCss(): string {
 
     rule([box], b => `${b} { border-radius: 14px !important; transition: transform .35s ${EASE}, box-shadow .35s ease, outline-color .2s ease; }
       ${b} img { border-radius: 14px !important; }
-      ${b}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; }`),
+      ${b}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important;
+        transform: translateY(-5px); }`),
     rule([box, pick(art, "Container")], (b, c) => `${b} ${c} { border-radius: 14px !important; overflow: hidden; }`),
+    // Capsules show only the game's art: no compatibility, update or copies icons, no "new" banner.
+    badges(["LibraryItemOverlayOuterArea", "AppPortraitBannerContainer", "LibraryItemBoxSubscript", "LibraryItemUpdateBadge",
+      "ComingSoonBanner", "SteamDeckCompatIcon"].map(key => pick(overlay, key))),
+    // "See more in the library" at the end of the row: a glass card like the capsules, with the same ring.
+    rule([pick(carousel, "TextBoxCarouselContents")], t => `${t} { border-radius: 14px !important; background: rgba(255, 255, 255, .1) !important;
+      border: 1px solid rgba(255, 255, 255, .14); box-sizing: border-box; color: rgba(255, 255, 255, .85) !important;
+      transition: transform .35s ${EASE}, box-shadow .35s ease, background .2s ease; }
+      ${t}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; background: rgba(255, 255, 255, .2) !important;
+      color: #fff !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; }`),
     // Steam's glow under the selected game is clipped by the row and drew a band across the art.
     rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { display: none !important; }`),
     rule([pick(capsule, "AppPortraitBanner")], b => `${b} { background: rgba(255, 255, 255, .22) !important; backdrop-filter: blur(12px);
@@ -158,6 +176,10 @@ export function pagesCss(): string {
       ${c}::after { content: ""; position: absolute; inset: 0; pointer-events: none;
         background: linear-gradient(180deg, rgba(0, 0, 0, .25) 0, transparent 25%, transparent 45%, rgba(6, 7, 9, .7) 100%); }`),
     rule([pick(recent, "RecentGamesBackgroundImage")], i => `${i} { filter: brightness(.72) !important; }`),
+    // Changing game on home: the new art fades in over the old one and settles from a slight zoom
+    // (instead of Steam's wipe).
+    rule([pick(recent, "RecentGamesBackground")], g => `${g} { animation: amv-bg-in .7s ${EASE} both !important; }`),
+    "@keyframes amv-bg-in { from { opacity: 0; transform: scale(1.05); } to { opacity: 1; transform: none; } }",
     // Capsules on home keep Steam's size and shape, with room between them.
     rule([pick(item, "LibraryItemBox"), pick(item, "InRecentGames"), pick(item, "Portrait")], (b, r, p) => `
       ${b}${r} { width: calc(100% - 14px) !important; margin-left: 7px !important; }
@@ -170,7 +192,7 @@ export function pagesCss(): string {
     rule([pick(home, "RecentSection"), pick(footer, "BasicFooter")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
     rule([pick(app, "PlaySection"), pick(footer, "BasicFooter")], (p, f) => `body:has(${p}) ${f} { display: none !important; }`),
     rule([pick(glass, "BackgroundGlass"), pick(glass, "Visible"), pick(footer, "BasicFooter")], (g, v, f) =>
-      `body:has(${g}${v}) ${f}${f} { display: flex !important; background: transparent !important; }`),
+      `body:has(${g}${v}) ${f}${f} { display: flex !important; }`),
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
       ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(170px); }`),
@@ -188,7 +210,13 @@ export function pagesCss(): string {
       ${c}:not(.gpfocuswithin) > .${LOGO_CLASS} { opacity: 0; }`),
     "@keyframes amv-title-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }",
     rule([pick(events, "EventPreviewContainer")], e => `${e} { border-radius: 14px !important; overflow: hidden; }`),
-    rule([pick(footer, "BasicFooter")], f => `${f} { background: linear-gradient(to top, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)) !important; }`),
+    // The bands Steam draws at the top (while a side menu is open) and the button legend at the bottom
+    // float as rounded glass pills instead of full-width strips with a hard line.
+    rule([pick(footer, "BasicFooter")], f => `${f}${f} { left: 8px !important; right: 8px !important; bottom: 4px !important; width: auto !important;
+      border-radius: 999px !important; border-top: none !important; background: rgba(24, 26, 30, .55) !important;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }`),
+    rule([pick(header, "Header"), pick(header, "OverrideHeaderBackground")], (h, o) => `${h}${o}::before { inset: 4px 8px !important;
+      border-radius: 999px !important; background: rgba(24, 26, 30, .55) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }`),
     rule([pick(tabs, "Tab"), pick(tabs, "Selected")], (t, s) => `${t}${s} { ${PILL} }
       ${t}.gpfocus { background: rgba(255, 255, 255, .32) !important; color: #fff !important; }`),
     rule([pick(friends, "FriendsPlayingNowBadge")], f => `${f} { background: rgba(255, 255, 255, .18) !important; }`),

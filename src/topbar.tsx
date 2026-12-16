@@ -16,6 +16,8 @@ const HIDE_KEY = "header";
 type Spot = Place & { contrast: number | null };
 
 /** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
+let barWidth = 0;
+
 function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean): Spot | null {
   const [place, setPlace] = useState<Spot | null>(null);
   const { clock, battery, wifi, avatar } = top;
@@ -24,7 +26,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     let last = "";
     const look = () => {
       try {
-        const css = headerCss(choice);
+        const css = headerCss(choice, barWidth);
         const found = css ? findPlace(document, choice) : null;
         if (!found) {
           removeSheet(document, HIDE_KEY);
@@ -81,7 +83,16 @@ function Bar({ document }: { document: Document }) {
   const waves = useWaves(settings.enabled && settings.top.waves);
   const [showRemaining, setShowRemaining] = useState(false);
   const remainingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const bar = useRef<HTMLDivElement | null>(null);
   useEffect(() => () => clearTimeout(remainingTimer.current), []);
+  // Steam's bar keeps room for AMV's items as wide as they are now (read each second with the place).
+  useEffect(() => {
+    const element = bar.current;
+    const observer = element && typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => { barWidth = element.offsetWidth; }) : null;
+    if (element) { barWidth = element.offsetWidth; observer?.observe(element); }
+    return () => observer?.disconnect();
+  });
   if (!place) return null;
 
   const top = settings.top;
@@ -105,7 +116,7 @@ function Bar({ document }: { document: Document }) {
         </span>
       </button>
     </div>}
-    <div className="amv-bar" style={{ ...style, right: place.right }}>
+    <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
       {top.wifi && online && <span className="amv-item amv-wifi" role="img" aria-label="Wi-Fi"><WifiIcon /></span>}
       {top.battery && battery && <button className={`amv-item amv-battery ${low ? "amv-low" : ""} ${battery.charging ? "amv-charging" : ""}`}

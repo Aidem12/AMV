@@ -1,5 +1,6 @@
 import { staticClasses } from "@decky/ui";
 import { Component, ReactNode, useEffect } from "react";
+import { PLUGIN_ID, arrangeBy } from "./order";
 import { safety } from "./safety";
 
 // Plugins as tabs of their own in Quick Access, next to Steam's (notifications, settings…), so a plugin
@@ -18,6 +19,15 @@ type Loader = { plugins?: DeckyPlugin[]; tabsHook?: TabsHook };
 const FIRST_KEY = 2000;
 const keys = new Map<string, number>();
 let wanted: string[] = [];
+let order: string[] = [];
+// Where each tab first was, so Steam's order can be put back when AMV stops.
+const firstPlace = new Map<number, number>();
+
+const tabId = (tab: Tab) => tab?.amv ? PLUGIN_ID + tab.amv : String(tab?.key);
+
+function sortInPlace(tabs: Tab[], next: Tab[]) {
+  next.forEach((tab, index) => { if (tabs[index] !== tab) tabs[index] = tab; });
+}
 let wrapped: { hook: TabsHook; own: boolean; original: TabsHook["render"]; wrapper: TabsHook["render"] } | null = null;
 let lastTabs: Tab[] | null = null;
 
@@ -54,6 +64,7 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
 
 function arrange(tabs: Tab[]) {
   lastTabs = tabs;
+  tabs.forEach((tab, index) => { if (!tab?.amv && !firstPlace.has(tab?.key)) firstPlace.set(tab?.key, index); });
   const plugins = loader()?.plugins ?? [];
   for (let index = tabs.length - 1; index >= 0; index--) {
     const tab = tabs[index];
@@ -71,6 +82,7 @@ function arrange(tabs: Tab[]) {
       amv: name,
     });
   }
+  sortInPlace(tabs, arrangeBy(tabs, tabId, order));
 }
 
 function wrap(): boolean {
@@ -97,6 +109,8 @@ export function releaseTabs() {
     for (let index = lastTabs.length - 1; index >= 0; index--) {
       if (lastTabs[index]?.amv) lastTabs.splice(index, 1);
     }
+    const before = [...lastTabs].sort((a, b) => (firstPlace.get(a?.key) ?? 0) - (firstPlace.get(b?.key) ?? 0));
+    sortInPlace(lastTabs, before);
     lastTabs = null;
   }
   if (!wrapped) return;
@@ -108,12 +122,14 @@ export function releaseTabs() {
   wrapped = null;
 }
 
-/** Keeps a Quick Access tab for each plugin in `names` while `on`. */
-export function usePluginTabs(on: boolean, names: string[]) {
+/** Keeps a Quick Access tab for each plugin in `names`, and the tabs in `sequence`, while `on`. */
+export function usePluginTabs(on: boolean, names: string[], sequence: string[]) {
   const list = names.join("\n");
+  const ordered = sequence.join("\n");
   useEffect(() => {
-    if (!on || !list) return;
-    wanted = list.split("\n");
+    if (!on || (!list && !ordered)) return;
+    wanted = list ? list.split("\n") : [];
+    order = ordered ? ordered.split("\n") : [];
     try {
       wrap();
     } catch (error) {
@@ -121,7 +137,8 @@ export function usePluginTabs(on: boolean, names: string[]) {
     }
     return () => {
       wanted = [];
+      order = [];
       releaseTabs();
     };
-  }, [on, list]);
+  }, [on, list, ordered]);
 }
