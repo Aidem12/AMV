@@ -10,7 +10,7 @@ import { Odometer } from "./odometer";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, windowDocument } from "./steam";
-import { useWaves } from "./waves";
+import { NowPlaying, useWaves } from "./waves";
 import { forgetGameBlur, setGameBlur } from "./blur";
 
 const LOOK_MS = 1000;
@@ -205,6 +205,55 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
   return place;
 }
 
+/**
+ * The battery with its percentage written inside: a little smaller, the charge as a faint fill behind
+ * the number (and a small bolt before it while charging).
+ */
+function BatteryWithLevel({ level, charging }: { level: number; charging: boolean }) {
+  const fill = Math.max(2, Math.round(24 * level));
+  return <svg className="amv-battery-icon amv-battery-inside" width="34" height="18" viewBox="0 0 34 18" aria-hidden="true">
+    <rect x="1" y="1" width="29" height="16" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" opacity=".9" />
+    <rect x="31.5" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".9" />
+    <rect className="amv-battery-level" x="3.5" y="3.5" width={fill} height="11" rx="2.5" fill="currentColor" opacity=".35" />
+    {charging && <path d="M7.6 3.8 4.6 9.4h2.6l-.8 4.8 3.2-6H7z" fill="currentColor" />}
+    <text x={charging ? 18.5 : 15.5} y="13" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">
+      {Math.round(level * 100)}</text>
+  </svg>;
+}
+
+const RESIZE_MS = 800;
+
+/**
+ * Waves' song: when the title or artist changes, the widget grows or shrinks to its new width smoothly
+ * (from the width it had to the one it needs, then back to its natural width).
+ */
+function WavesChip({ now, toggle }: { now: NowPlaying; toggle: () => void }) {
+  const chip = useRef<HTMLButtonElement>(null);
+  const width = useRef(0);
+  useLayoutEffect(() => {
+    const element = chip.current;
+    if (!element) return;
+    // Waves may send the title and the artist one after the other: a change in the middle of a resize
+    // goes on from the width the widget has at that moment.
+    const from = element.style.width ? element.getBoundingClientRect().width : width.current;
+    element.style.width = "";
+    const to = element.getBoundingClientRect().width;
+    width.current = to;
+    if (!from || Math.abs(from - to) < 1) return;
+    element.style.width = `${from}px`;
+    void element.offsetWidth;
+    element.style.width = `${to}px`;
+    const done = setTimeout(() => { if (chip.current) chip.current.style.width = ""; }, RESIZE_MS + 50);
+    return () => clearTimeout(done);
+  }, [now.title, now.artist, !!now.cover]);
+  return <button className="amv-chip-inner" ref={chip} {...{ [NAV_ATTRIBUTE]: "" }} onClick={toggle} aria-label={now.playing ? "Pause" : "Play"}>
+    {now.cover ? <img src={now.cover} alt="" /> : <span className="amv-chip-art" />}
+    <span className="amv-chip-title">{now.title}</span>
+    {now.artist && <span className="amv-chip-artist">{now.artist}</span>}
+    <span className={`amv-chip-state ${now.playing ? "amv-playing" : ""}`} aria-hidden="true"><b /></span>
+  </button>;
+}
+
 function BatteryIcon({ level, charging }: { level: number; charging: boolean }) {
   const fill = Math.max(2, Math.round(20 * level));
   return <svg className="amv-battery-icon" width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
@@ -361,16 +410,16 @@ function openDownloads(document: Document) {
   try { Navigation.Navigate("/library/downloads"); } catch { /* Steam without it */ }
 }
 
-const RING = 2 * Math.PI * 13;
+const RING = 2 * Math.PI * 11;
 
 /** The downloading game's icon inside a ring that fills with the progress; pressed, it opens Downloads. */
 function DownloadItem({ download, onClick }: { download: Download; onClick: () => void }) {
   return <button className={`amv-item amv-press amv-download ${download.paused ? "amv-paused" : ""}`} {...{ [NAV_ATTRIBUTE]: "" }}
     onClick={onClick} aria-label={`${download.percent}%`}>
-    <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
-      <circle cx="15" cy="15" r="13" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="2" />
-      <circle className="amv-download-progress" cx="15" cy="15" r="13" fill="none" stroke="currentColor" strokeWidth="2"
-        strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - download.percent / 100)} transform="rotate(-90 15 15)" />
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <circle cx="13" cy="13" r="11" fill="none" stroke="rgba(255,255,255,.22)" strokeWidth="2" />
+      <circle className="amv-download-progress" cx="13" cy="13" r="11" fill="none" stroke="currentColor" strokeWidth="2"
+        strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - download.percent / 100)} transform="rotate(-90 13 13)" />
     </svg>
     {download.icon ? <img src={download.icon} alt="" /> : <i className="amv-download-arrow" />}
   </button>;
@@ -384,7 +433,7 @@ function BellIcon() {
 }
 
 function WifiIcon() {
-  return <svg width="20" height="20" viewBox="0 3 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+  return <svg width="20" height="20" viewBox="0 2.2 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
     strokeLinecap="round" aria-hidden="true">
     <path d="M3 9.5a14 14 0 0 1 18 0" /><path d="M6.5 13a9 9 0 0 1 11 0" /><path d="M10 16.5a4 4 0 0 1 4 0" />
     <circle cx="12" cy="19.5" r="1" fill="currentColor" />
@@ -443,7 +492,7 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
   const ink = useRef<Ink>("light");
   const [tight, setTight] = useState(0);
   // Whatever changes the bar's items starts again from the normal spacing.
-  const fitKey = [running.length, !!download, unseen > 0, online, place?.right, settings.top.date, settings.battery_percent, !!avatar].join();
+  const fitKey = [running.length, !!download, unseen > 0, online, place?.right, settings.top.date, settings.battery_percent, settings.battery_inside, !!avatar].join();
   useLayoutEffect(() => setTight(0), [fitKey]);
   useEffect(() => {
     const fit = () => {
@@ -471,6 +520,7 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
   const top = settings.top;
   const low = !!battery && !battery.charging && battery.level <= LOW_BATTERY;
   const remaining = showRemaining && battery && !battery.charging && battery.seconds > 0;
+  const inside = settings.battery_percent && settings.battery_inside;
   const tapBattery = () => {
     setShowRemaining(true);
     clearTimeout(remainingTimer.current);
@@ -484,14 +534,7 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
 
   return <>
     {main && !game.inGame && top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
-      <button className="amv-chip-inner" {...{ [NAV_ATTRIBUTE]: "" }} onClick={waves.toggle} aria-label={waves.now.playing ? "Pause" : "Play"}>
-        {waves.now.cover ? <img src={waves.now.cover} alt="" /> : <span className="amv-chip-art" />}
-        <span className="amv-chip-title">{waves.now.title}</span>
-        {waves.now.artist && <span className="amv-chip-artist">{waves.now.artist}</span>}
-        <span className={`amv-chip-state ${waves.now.playing ? "amv-playing" : ""}`} aria-hidden="true">
-          <i /><i /><i />
-        </span>
-      </button>
+      <WavesChip now={waves.now} toggle={waves.toggle} />
     </div>}
     <div className={`amv-bar ${dark ? "amv-ink-dark" : ""} ${TIGHTER[tight]} ${place.leaving ? "amv-bar-out" : ""}`} ref={bar}
       style={{ ...style, right: place.right }}>
@@ -510,10 +553,11 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
       </Slot>
       {top.battery && battery && <button className={`amv-item amv-battery ${low ? "amv-low" : ""} ${battery.charging ? "amv-charging" : ""}`}
         {...{ [NAV_ATTRIBUTE]: "" }} onClick={tapBattery} aria-label={`${Math.round(battery.level * 100)}%`}>
-        {(settings.battery_percent || remaining) && <span key={remaining ? "time" : "level"} className="amv-swap">
+        {((settings.battery_percent && !inside) || remaining) && <span key={remaining ? "time" : "level"} className="amv-swap">
           {remaining ? formatRemaining(battery.seconds) : `${Math.round(battery.level * 100)}%`}
         </span>}
-        <BatteryIcon level={battery.level} charging={battery.charging} />
+        {inside ? <BatteryWithLevel level={battery.level} charging={battery.charging} />
+          : <BatteryIcon level={battery.level} charging={battery.charging} />}
       </button>}
       {(top.clock || top.date) && <span className="amv-item amv-clock">
         {top.date && <span className="amv-date">{formatDate(now)}</span>}

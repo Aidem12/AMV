@@ -1,6 +1,18 @@
 // Injected into Steam's window. Cheap on purpose: no backdrop blur on the bar (it is transparent), only
 // opacity and transform animations, and one soft gradient for the contrast shade.
 
+// Waves' play/pause mark is one white shape, cut out by a 12-point outline: three bars (their tops a, b
+// and c) while music plays, a play triangle (the same three strips, touching) while it is paused, so one
+// turns smoothly into the other.
+type Point = [number, number];
+const outline = (points: Point[]) => `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(", ")})`;
+const bars = (a: number, b: number, c: number) => outline([[0, 12], [0, a], [3, a], [3, 12], [5, 12], [5, b], [8, b], [8, 12],
+  [10, 12], [10, c], [13, c], [13, 12]]);
+// Between them, the triangle's three strips already apart, at the bars' places, before they straighten.
+const SPLIT = outline([[0, 10.5], [0, 1.5], [3, 3], [3, 9], [5, 9], [5, 3], [8, 4.5], [8, 7.5], [10, 7.5], [10, 4.5], [13, 6], [13, 6]]);
+const PLAY = outline([[2.5, 10.5], [2.5, 1.5], [5.5, 3], [5.5, 9], [5.5, 9], [5.5, 3], [8.5, 4.5], [8.5, 7.5], [8.5, 7.5],
+  [8.5, 4.5], [11.5, 6], [11.5, 6]]);
+
 export const CSS = `
 @property --amv-shade { syntax: "<number>"; inherits: true; initial-value: .22; }
 @property --amv-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
@@ -35,10 +47,10 @@ export const CSS = `
   width: 30px; height: 30px; margin: 0 -4px; padding: 0; border: 0; border-radius: 50%; background: transparent;
   color: inherit; cursor: pointer; transition: background .2s ease, box-shadow .2s ease, transform .25s cubic-bezier(.2, .8, .2, 1);
   animation-fill-mode: backwards; }
-.amv-download { position: relative; width: 30px; height: 30px; justify-content: center; margin: 0 -4px; }
+.amv-download { position: relative; width: 26px; height: 26px; justify-content: center; margin: 0 -2px; }
 .amv-download svg { position: absolute; inset: 0; }
 .amv-download-progress { transition: stroke-dashoffset .8s cubic-bezier(.2, .8, .2, 1); }
-.amv-download img { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; }
+.amv-download img { width: 15px; height: 15px; border-radius: 4px; object-fit: cover; }
 .amv-download-arrow { width: 8px; height: 8px; border-right: 2px solid #fff; border-bottom: 2px solid #fff; transform: translateY(-2px) rotate(45deg); }
 .amv-paused { opacity: .55; }
 /* A full square sits lower to the eye than the top-heavy Wi-Fi and bell glyphs: a touch smaller and higher. */
@@ -57,7 +69,7 @@ export const CSS = `
 .amv-chip-inner.amv-nav-focus { background: rgba(255, 255, 255, .24); border-color: rgba(255, 255, 255, .7);
   box-shadow: 0 0 12px rgba(255, 255, 255, .25); transform: scale(1.03); }
 .amv-battery { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: transparent; border: 0;
-  padding: 6px 10px; margin: 0 -10px; border-radius: 999px; color: inherit; font: inherit; cursor: pointer; line-height: 1;
+  padding: 6px 10px; margin: 0 -20px 0 -21px; border-radius: 999px; color: inherit; font: inherit; cursor: pointer; line-height: 1;
   transition: background .2s ease, box-shadow .2s ease, transform .3s cubic-bezier(.34, 1.36, .64, 1); }
 .amv-battery.amv-nav-focus { background: rgba(255, 255, 255, .18); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); transform: scale(1.05); }
 .amv-battery-icon { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
@@ -74,20 +86,21 @@ export const CSS = `
 .amv-odo-char { line-height: 1.2em; white-space: pre; }
 
 .amv-chip { left: 20px; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
-.amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 34px; max-width: 360px;
-  padding: 0 14px 0 5px; border-radius: 17px; border: 1px solid rgba(255, 255, 255, .16);
+.amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 9px; height: 26px; max-width: 360px;
+  padding: 0 12px 0 3px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, .16);
   background: rgba(255, 255, 255, .1); color: #fff; font: inherit; cursor: pointer;
-  animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) backwards; transition: background .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) backwards; overflow: hidden;
+  transition: width .8s cubic-bezier(.45, 0, .2, 1), background .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .amv-chip-inner:active { transform: scale(.96); }
-.amv-chip-inner img, .amv-chip-art { width: 24px; height: 24px; border-radius: 6px; object-fit: cover; flex: none;
+.amv-chip-inner img, .amv-chip-art { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none;
   background: rgba(255, 255, 255, .2); }
 .amv-chip-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.amv-chip-artist { font-weight: 500; color: rgba(255, 255, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.amv-chip-state { display: flex; align-items: flex-end; gap: 2px; height: 12px; flex: none; }
-.amv-chip-state i { width: 3px; height: 4px; border-radius: 1px; background: #fff; }
-.amv-playing i { animation: amv-eq .9s ease-in-out infinite alternate; }
-.amv-playing i:nth-child(2) { animation-delay: -.3s; }
-.amv-playing i:nth-child(3) { animation-delay: -.6s; }
+/* The song's name comes first: it keeps up to 62% of the widget, the artists get what is left. */
+.amv-chip-title:has(+ .amv-chip-artist) { flex: 0 0 auto; max-width: 62%; }
+.amv-chip-artist { flex: 1 1 auto; min-width: 40px; font-weight: 500; color: rgba(255, 255, 255, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.amv-chip-state { position: relative; width: 13px; height: 12px; flex: none; }
+.amv-chip-state b { position: absolute; inset: 0; background: #fff; animation: amv-to-play .75s cubic-bezier(.4, 0, .2, 1) both; }
+.amv-playing b { animation: amv-to-bars .75s cubic-bezier(.4, 0, .2, 1) both, amv-eq .9s ease-in-out .75s infinite alternate; }
 
 @keyframes amv-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 /* Leaving with its menu, the bar fades and lifts a little. */
@@ -98,6 +111,10 @@ export const CSS = `
 @keyframes amv-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 @keyframes amv-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes amv-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
-@keyframes amv-eq { from { height: 3px; } to { height: 12px; } }
+@keyframes amv-to-bars { 0% { clip-path: ${PLAY}; transform: none; } 45% { clip-path: ${SPLIT}; transform: scale(1.12); }
+  100% { clip-path: ${bars(8, 4, 6)}; transform: none; } }
+@keyframes amv-to-play { 0% { clip-path: ${bars(8, 4, 6)}; transform: none; } 55% { clip-path: ${SPLIT}; transform: scale(1.12); }
+  100% { clip-path: ${PLAY}; transform: none; } }
+@keyframes amv-eq { 0% { clip-path: ${bars(8, 4, 6)}; } 50% { clip-path: ${bars(3, 9, 2)}; } 100% { clip-path: ${bars(6, 1, 8)}; } }
 @media (prefers-reduced-motion: reduce) { .amv-bar *, .amv-chip * { animation: none !important; } }
 `;

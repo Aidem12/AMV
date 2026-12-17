@@ -179,6 +179,10 @@ function Panel() {
         <ToggleField label={t.batteryPercent} checked={settings.battery_percent}
           onChange={battery_percent => void updateSettings({ battery_percent })} />
       </PanelSectionRow>}
+      {settings.top.battery && settings.battery_percent && <PanelSectionRow>
+        <ToggleField label={t.batteryInside} checked={settings.battery_inside}
+          onChange={battery_inside => void updateSettings({ battery_inside })} />
+      </PanelSectionRow>}
       <PanelSectionRow>
         <ToggleField label={t.autoContrast} checked={settings.auto_contrast}
           onChange={auto_contrast => void updateSettings({ auto_contrast })} />

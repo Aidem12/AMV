@@ -9,6 +9,10 @@ import { mainDocument, modules, pick } from "./steam";
 // changes: a touch still opens the page, and a game that is not installed, or any game while another one
 // is running, gets Steam's usual A.
 //
+// Steam opens the game's page whenever a game starts (to show its progress there). After A, AMV skips
+// that one opening, for that game and for a few seconds, so the game opens from the home row itself;
+// Steam's questions and errors about the launch are dialogs and still show.
+//
 // Steam sends each gamepad press to the focused element as a DOM event ("vgp_onok" for A,
 // "vgp_onbuttondown" with the button number for the others). AMV listens before the game's capsule does
 // and only takes the press when it handles it; the listeners go away when AMV stops.
@@ -18,6 +22,10 @@ const CHECK_MS = 2000;
 type Overview = { gameid?: string; installed?: boolean; BIsUnreleased?: () => boolean };
 type AppStore = { GetAppOverviewByAppID(id: number): Overview | null };
 type Apps = { RunGame(gameId: string, launchOptions: string, unknown: number, launchSource: number): void };
+type Navigator = { App?: (appId: number | string, ...rest: unknown[]) => unknown };
+type Windows = { WindowStore?: { GamepadUIMainWindowInstance?: { Navigator?: Navigator } } };
+
+const SKIP_MS = 4000;
 
 function store(): AppStore | undefined {
   return (globalThis as unknown as { appStore?: AppStore }).appStore;
@@ -38,6 +46,25 @@ function homeGame(target: EventTarget | null): string | null {
   return /(?:assets|customimages)\/(\d+)/.exec(art)?.[1] ?? null;
 }
 
+/** Lets Steam open every page but `appId`'s, once, for a few seconds. */
+function skipPage(appId: string) {
+  const navigator = (globalThis as unknown as { SteamUIStore?: Windows }).SteamUIStore?.WindowStore?.GamepadUIMainWindowInstance?.Navigator;
+  const open = navigator?.App;
+  if (!navigator || typeof open !== "function") return;
+  const restore = () => {
+    try { if (navigator.App === skip) navigator.App = open; } catch { /* Steam changed */ }
+  };
+  const skip = (id: number | string, ...rest: unknown[]) => {
+    if (String(id) === appId) {
+      restore();
+      return undefined;
+    }
+    return open.call(navigator, id, ...rest);
+  };
+  navigator.App = skip;
+  setTimeout(restore, SKIP_MS);
+}
+
 function gameRunning(): boolean {
   try { return !!(Router as unknown as { MainRunningApp?: unknown })?.MainRunningApp; } catch { return false; }
 }
@@ -51,6 +78,7 @@ function onOk(event: Event) {
     if (!app?.installed || !app.gameid || app.BIsUnreleased?.() || typeof run !== "function") return;
     event.stopPropagation();
     event.preventDefault();
+    try { skipPage(id); } catch { /* the page shows, as in Steam */ }
     run.call(apps(), app.gameid, "", -1, 100);
   } catch (error) {
     safety.failed("pages", error);

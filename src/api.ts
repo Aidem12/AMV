@@ -8,6 +8,7 @@ export type Settings = {
   safe_mode: boolean;
   auto_contrast: boolean;
   battery_percent: boolean;
+  battery_inside: boolean;
   menus: boolean;
   pages: boolean;
   quick_start: boolean;

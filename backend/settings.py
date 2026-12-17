@@ -25,6 +25,7 @@ def default():
         "safe_mode": True,
         "auto_contrast": True,
         "battery_percent": True,
+        "battery_inside": False,
         "menus": True,
         "pages": True,
         "quick_start": False,
@@ -57,7 +58,7 @@ def clean(data):
     settings = default()
     if not isinstance(data, dict):
         return settings
-    for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent", "menus", "pages", "quick_start", "quiet_friends"):
+    for key in ("enabled", "safe_mode", "auto_contrast", "battery_percent", "battery_inside", "menus", "pages", "quick_start", "quiet_friends"):
         settings[key] = _flag(data.get(key), settings[key])
     for key in LISTS:
         settings[key] = _entries(data.get(key))

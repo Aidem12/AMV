@@ -51,6 +51,11 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(settings.clean({"quick_start": True})["quick_start"])
         self.assertFalse(settings.clean({"quick_start": "yes"})["quick_start"])
 
+    def test_battery_inside_is_off_by_default(self):
+        self.assertFalse(settings.clean({})["battery_inside"])
+        self.assertTrue(settings.clean({"battery_inside": True})["battery_inside"])
+        self.assertFalse(settings.clean({"battery_inside": 1})["battery_inside"])
+
     def test_quiet_friends_is_on_by_default(self):
         self.assertTrue(settings.clean({})["quiet_friends"])
         self.assertFalse(settings.clean({"quiet_friends": False})["quiet_friends"])

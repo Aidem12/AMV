@@ -7,8 +7,10 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 ### Top bar
 
 - Transparent top bar with the clock, the battery (it changes while charging, pulses below 15 %, and a tap
-  shows the time left) and Wi-Fi (it disappears with no connection).
-- The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause (on home only, not over a game).
+  shows the time left; its percentage can go beside it or inside it) and Wi-Fi (it disappears with no
+  connection). Everything in the bar sits between the same two lines, 26 px apart.
+- The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause (on home only, not over a game): a
+  small play mark while paused that opens into three dancing bars while music plays.
 - The profile picture is hidden; shown again, it is a small round picture at the end of the bar, next to
   the clock, without the frame chosen for it on Steam.
 - "Hide friends playing" (on by default): no notice when a friend starts a game, and no friend's picture
@@ -72,7 +74,7 @@ The song shows on the home screen only, and steps aside while a side menu or an 
   it opens, and option menus and confirmation windows rise in as a card. Closing, each side menu fades out
   as it slides away to its own side, and the bar over a game fades with it.
 - Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
-  opens its page. Touch still opens the page; a game not installed, or any game while another is running,
+  opens its page; the game opens from home, without passing through its page. Touch still opens the page; a game not installed, or any game while another is running,
   keeps Steam's usual A.
 - Home, in two parts: first the selected game's art fills the whole screen, with a row of games low on
   the screen (with room between the capsules) and the game's logo halfway between the top bar and the row
