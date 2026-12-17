@@ -84,6 +84,14 @@ export const CSS = `
 .amv-odo-strip > span { height: 1.2em; text-align: center; }
 .amv-odo-moving { transition: transform .75s cubic-bezier(.22, 1, .36, 1); }
 .amv-odo-char { line-height: 1.2em; white-space: pre; }
+.amv-odo-word { position: relative; display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom;
+  white-space: pre; transition: width .75s cubic-bezier(.22, 1, .36, 1);
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.amv-odo-word .amv-odo-strip > span { text-align: start; }
+.amv-odo-sizer { position: absolute; left: 0; top: 0; visibility: hidden; white-space: pre; }
+.amv-battery-number { height: 18px; display: flex; align-items: center; justify-content: center; gap: 1px;
+  font-size: 8.5px; font-weight: 700; line-height: 1; }
+.amv-battery-bolt { flex: none; }
 
 .amv-chip { left: 20px; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
 .amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 9px; height: 26px; max-width: 360px;

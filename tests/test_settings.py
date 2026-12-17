@@ -51,6 +51,11 @@ class SettingsTest(unittest.TestCase):
         self.assertTrue(settings.clean({"quick_start": True})["quick_start"])
         self.assertFalse(settings.clean({"quick_start": "yes"})["quick_start"])
 
+    def test_glass_settings_is_off_by_default(self):
+        self.assertFalse(settings.clean({})["glass_settings"])
+        self.assertTrue(settings.clean({"glass_settings": True})["glass_settings"])
+        self.assertFalse(settings.clean({"glass_settings": "yes"})["glass_settings"])
+
     def test_battery_inside_is_off_by_default(self):
         self.assertFalse(settings.clean({})["battery_inside"])
         self.assertTrue(settings.clean({"battery_inside": True})["battery_inside"])

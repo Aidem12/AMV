@@ -9,6 +9,7 @@ export type Settings = {
   auto_contrast: boolean;
   battery_percent: boolean;
   battery_inside: boolean;
+  glass_settings: boolean;
   menus: boolean;
   pages: boolean;
   quick_start: boolean;
