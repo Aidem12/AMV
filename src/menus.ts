@@ -109,7 +109,7 @@ ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
 ${c.Narrow && c.Collapsed && c.NarrowHidden ? narrowCss(c) : ""}
 body[${IN_GAME}] .${c.Menu}${c.ScrollMask ? `, body[${IN_GAME}] .${c.ScrollMask}` : ""} { background-color: ${GAME_TINT} !important; }
-${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
+${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; box-shadow: none !important; background: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
 ${c.ScrollMask ? `.${c.ScrollMask} { ${GLASS} background-image: none !important; ${CARD} overflow: hidden !important;
   max-width: calc(100vw - 240px) !important; animation: amv-panel-in .55s ${GLIDE} backwards; }

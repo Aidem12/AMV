@@ -36,6 +36,8 @@ export const KNOWN: KnownModule[] = [
     classes: {
       Menu: "cTzdmBsj0u8-",
       Open: "Hba2RJde8ao-",
+      // The shade Steam lays upward from the foot of the menu (Decky's name for it is from an older Steam).
+      FooterBoxShadow: "_6tf-xUSaQ6s-",
       Collapsed: "sqoqMrIC9GY-",
       ItemLabel: "niyvQOS3y0E-",
       ItemOuter: "kT2EQLNh0vw-",
