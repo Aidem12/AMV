@@ -21,7 +21,7 @@ import { KNOWN } from "./known";
 // rule is written once per matching module.
 
 export const ROOT = "data-amv-root";
-const MARKS = ["data-amv-entry", "data-amv-hidden", "data-amv-logo", "data-amv-running", "data-amv-motion", "data-amv-library"];
+const MARKS = ["data-amv-entry", "data-amv-hidden", "data-amv-logo", "data-amv-running", "data-amv-motion", "data-amv-library", "data-amv-volume-ink"];
 
 export type ClassModule = Record<string, string>;
 

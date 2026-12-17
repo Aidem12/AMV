@@ -2,17 +2,32 @@
 // opacity and transform animations, and one soft gradient for the contrast shade.
 
 export const CSS = `
+@property --amv-shade { syntax: "<number>"; inherits: true; initial-value: .22; }
+@property --amv-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
 .amv-bar, .amv-chip { position: fixed; z-index: 7000; display: flex; align-items: center; pointer-events: none;
   color: #fff; font-family: "Motiva Sans", Inter, system-ui, sans-serif; text-shadow: 0 1px 3px rgba(0, 0, 0, .45);
   font-size: 15px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
 .amv-bar { gap: 18px; padding: 0; animation: amv-in .45s cubic-bezier(.2, .8, .2, 1) both; }
 .amv-shade { position: absolute; inset: -6px -18px -6px -26px; z-index: -1; border-radius: 999px;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, var(--amv-shade, .22)), rgba(0, 0, 0, 0));
+  background: radial-gradient(closest-side, rgba(255, 255, 255, var(--amv-glow, 0)), rgba(255, 255, 255, 0)),
+    radial-gradient(closest-side, rgba(0, 0, 0, var(--amv-shade, .22)), rgba(0, 0, 0, 0));
   transition: opacity .6s ease; }
 .amv-item { display: flex; align-items: center; gap: 8px; animation: amv-item-in .4s cubic-bezier(.2, .8, .2, 1) both; }
 .amv-clock { letter-spacing: .2px; gap: 7px; }
 .amv-slot { display: flex; flex: none; align-items: center; justify-content: center; }
 .amv-bar > .amv-item { flex: none; white-space: nowrap; }
+.amv-bar.amv-tight { gap: 10px; }
+.amv-bar.amv-tighter .amv-date { display: none; }
+/* Over a bright background the bar's ink turns near-black, with a light shade instead of a dark one; every
+   part eases over to it. */
+.amv-bar { transition: color .6s ease, text-shadow .6s ease, gap .35s ease, --amv-shade .6s ease, --amv-glow .6s ease; }
+.amv-date, .amv-dot, .amv-download-arrow { transition: color .6s ease, background .6s ease, box-shadow .6s ease, border-color .6s ease; }
+.amv-battery-icon, .amv-bell svg { transition: filter .6s ease; }
+.amv-bar.amv-ink-dark { color: #101114; text-shadow: 0 1px 2px rgba(255, 255, 255, .35); }
+.amv-bar.amv-ink-dark .amv-date { color: rgba(16, 17, 20, .62); }
+.amv-bar.amv-ink-dark .amv-battery-icon, .amv-bar.amv-ink-dark .amv-bell svg { filter: drop-shadow(0 1px 2px rgba(255, 255, 255, .35)); }
+.amv-bar.amv-ink-dark .amv-dot { background: #101114; box-shadow: 0 0 0 2px rgba(255, 255, 255, .45); }
+.amv-bar.amv-ink-dark .amv-download-arrow { border-color: #101114; }
 .amv-leaving { pointer-events: none; }
 .amv-leaving * { pointer-events: none !important; }
 .amv-date { color: rgba(255, 255, 255, .62); font-weight: 500; }
@@ -71,6 +86,10 @@ export const CSS = `
 .amv-playing i:nth-child(3) { animation-delay: -.6s; }
 
 @keyframes amv-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* Leaving with its menu, the bar fades and lifts a little. */
+.amv-bar.amv-bar-out { animation: amv-out .26s ease forwards; pointer-events: none; }
+.amv-bar.amv-bar-out * { pointer-events: none !important; }
+@keyframes amv-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
 @keyframes amv-item-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 @keyframes amv-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 @keyframes amv-swap { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

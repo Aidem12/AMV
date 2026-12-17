@@ -10,7 +10,7 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
   shows the time left) and Wi-Fi (it disappears with no connection).
 - The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause.
 - The profile picture is hidden (it can be shown again).
-- Automatic contrast: over a bright picture the bar darkens its soft shade so the text stays readable.
+- Automatic contrast: over a bright picture or page the bar's ink turns near-black, over a dark one white.
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
@@ -24,12 +24,16 @@ round spot just left of AMV's. On home, Up from the games goes to the bar (the s
 move along every button there, Steam's included, A presses the chosen one and Down or B return to the
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
 show AMV's bar instead of Steam's, in the same place and size as on home. Each open game has its icon in
-the bar; pressed, it brings that game to the front (Quick Access over a game shows only 348px of its bar,
-so there the games' icons are left out). The bar's buttons answer to touch while the STEAM menu is open too. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
+the bar; pressed, it brings that game to the front (Quick Access over a game shows only 348px of its bar:
+there the items move closer, and leave the date out, only if they do not fit). The bar's buttons answer to
+touch while the STEAM menu is open too. With automatic contrast the bar's ink is white over dark backgrounds
+and near-black over bright ones in Steam's own screens; over a game, which Steam's interface cannot read,
+it stays white with its soft shade. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
 open or close their room as they appear or leave, so the others glide over instead of jumping; the clock's
 digits roll like an odometer to each new minute.
 The song shows on the home screen only, and steps aside while a side menu or an options menu is open.
-- The volume popup is only its icon and a white line, low in the middle of the screen, without a box.
+- The volume popup is only its icon and a line, low in the middle of the screen, without a box; like the
+  bar, its ink turns near-black over a bright part of Steam's screen.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
@@ -60,7 +64,8 @@ The song shows on the home screen only, and steps aside while a side menu or an 
   with the same ring.
 - Changing game on home, the old art fades away while the new one fades in from a slight zoom, and the
   logo crossfades while scaling horizontally (the new one settles from slightly wide, the old one narrows); Quick Access settles in as one piece when
-  it opens, and option menus and confirmation windows rise in as a card.
+  it opens, and option menus and confirmation windows rise in as a card. Closing, each side menu fades out
+  as it slides away to its own side, and the bar over a game fades with it.
 - Optional quick start ("Start with A"): on the home row A starts the selected game straight away and X
   opens its page. Touch still opens the page; a game not installed, or any game while another is running,
   keeps Steam's usual A.

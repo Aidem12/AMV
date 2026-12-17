@@ -1,10 +1,11 @@
 import { Router } from "@decky/ui";
 import { useEffect } from "react";
+import { Ink, backgroundAlong, inkFor } from "./contrast";
 import { useEntries } from "./entries";
 import { useMainPlugins } from "./mainplugins";
 import { usePluginTabs } from "./quicktabs";
 import { safety } from "./safety";
-import { MAIN_MENU, QUICK_ACCESS, mainDocument, modules, pick, placeSheet, removeSheet, rules, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
 
 // Glass for the STEAM menu (left) and the Quick Access menu (right): Steam's solid dark panels become
@@ -50,7 +51,14 @@ const SWELL = "transform: scale(1.035);";
 const CARD = `border: 8px solid transparent !important; background-clip: padding-box !important; box-sizing: border-box !important;
   border-radius: 32px !important; box-shadow: inset 0 0 0 1px ${LINE} !important;`;
 
+// Closing, Steam slides each side menu out to its own side and hides its window about 0.3s later. Steam's
+// slide stays as it is; the menu fades out with it, gently, and the game's card leaves toward the menu's
+// side, so nothing vanishes at a stroke.
+const EXIT = "cubic-bezier(.4, 0, .2, 1)";
 const KEYFRAMES = `
+@keyframes amv-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes amv-panel-out-left { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-24px) scale(.99); } }
+@keyframes amv-panel-out-right { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(18px) scale(.99); } }
 @keyframes amv-tab-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 @keyframes amv-panel-in { from { opacity: 0; transform: translateX(18px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes amv-menu-in { from { opacity: 0; transform: translateX(-18px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -84,7 +92,9 @@ ${strip} > * { transform: translateX(2px) !important; }`;
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
 .${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
-${c.Open ? `.${c.Menu}.${c.Open} { animation: amv-menu-in .55s ${GLIDE} backwards; }` : ""}
+${c.Open ? `.${c.Menu}.${c.Open} { animation: amv-menu-in .55s ${GLIDE} backwards; }
+body:not(:has(.${c.Open})) .${c.Menu} { animation: amv-fade-out .26s ${EXIT} forwards; }
+${c.ScrollMask ? `body:not(:has(.${c.Open})) .${c.ScrollMask} { animation: amv-panel-out-left .26s ${EXIT} forwards; }` : ""}` : ""}
 .${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
 .${c.Item} { max-width: 100% !important; box-sizing: border-box !important; padding-left: 16px !important; padding-right: 12px !important; }
 .${c.Item} .${c.ItemLabel} { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
@@ -153,7 +163,10 @@ export function quickAccessCss(): string {
   border-radius: 18px !important; padding-top: 5px !important; padding-bottom: 5px !important; }
 .${c.QuickAccessMenu} .${c.Title} .${c.Title} { background: none !important; box-shadow: none !important; border: none !important;
   border-radius: 0 !important; padding: 0 !important; }
-${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .55s ${GLIDE} backwards; }` : ""}
+${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .55s ${GLIDE} backwards; }
+body:not(:has(.${c.Open})) .${c.QuickAccessMenu} { animation: amv-panel-out-right .24s ${EXIT} forwards; }
+body > [${ROOT}] { transition: opacity .22s ease; }
+body:not(:has(.${c.Open})) > [${ROOT}] { opacity: 0; }` : ""}
 ${c.HeaderContainer ? gameQuickCss(c) : ""}
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
@@ -260,21 +273,64 @@ function gameBackdropCss(): string {
 }
 
 /**
- * Steam's volume popup: no box, only its icon and a white line, low in the middle of the screen, where it
- * rises in and sinks away. A soft shadow keeps both readable over a white page. (The popup Steam floats in
- * other places, marked Floating, keeps its look.)
+ * Steam's volume popup: no box, only its icon and a line, low in the middle of the screen, where it rises in
+ * and sinks away. A soft shadow keeps both readable; over a bright part of Steam's screen (see
+ * useVolumeInk) they turn near-black. (The popup Steam floats in other places, marked Floating, keeps its
+ * look.)
  */
+const VOLUME_WIDTH = 320;
+const VOLUME_BOTTOM = 26;
+const VOLUME_INK = "data-amv-volume-ink";
+
 function volumeCss(): string {
   const track = pick(modules("SliderTrack", "SliderControlPanelGroup"), "SliderTrack");
   return rules(modules("VolumePopin", "VolumePopinHidden", "VolumePopinFloating"), v => {
     const popin = `.${v.VolumePopin}:not(.${v.VolumePopinFloating})`;
-    return `${popin} { top: auto !important; bottom: 26px !important; left: calc(50% - 134px) !important;
-  background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); transition: transform .4s ${GLIDE}, opacity .3s ease !important; }
+    const dark = `body[${VOLUME_INK}="dark"] ${popin}`;
+    return `${popin} { top: auto !important; bottom: ${VOLUME_BOTTOM}px !important; left: calc(50% - ${VOLUME_WIDTH / 2}px) !important;
+  width: ${VOLUME_WIDTH}px !important; background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); transition: transform .4s ${GLIDE}, opacity .3s ease, filter .6s ease !important; }
 ${popin}.${v.VolumePopinHidden} { transform: translateY(28px) !important; opacity: 0 !important; }
-${popin} svg { color: #fff !important; fill: #fff; }
-${track ? `${popin} ${track} { --left-track-color: #fff; background-color: rgba(255, 255, 255, .3) !important; height: 4px !important; }` : ""}`;
+${popin} svg { color: #fff !important; fill: #fff; transition: color .6s ease, fill .6s ease; }
+${dark} { filter: drop-shadow(0 1px 3px rgba(255, 255, 255, .5)); }
+${dark} svg { color: #101114 !important; fill: #101114; }
+${track ? `@property --left-track-color { syntax: "<color>"; inherits: true; initial-value: #1a9fff; }
+body ${popin} ${track} { --left-track-color: #fff; background-color: rgba(255, 255, 255, .3) !important; height: 6px !important;
+  border-radius: 3px !important; transition: --left-track-color .6s ease, background-color .6s ease !important; }
+body ${dark} ${track} { --left-track-color: #101114; background-color: rgba(0, 0, 0, .22) !important; }` : ""}`;
   });
+}
+
+const VOLUME_LOOK_MS = 800;
+
+/**
+ * Reads what Steam's screen shows where the volume popup appears and marks the main window when it is
+ * bright, so the popup's ink is near-black there. Over a game nothing can be read and it stays white.
+ */
+function useVolumeInk(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    const skip = pick(modules("VolumePopin", "VolumePopinHidden"), "VolumePopin");
+    let ink: Ink = "light";
+    let marked: Document | null = null;
+    const look = () => {
+      const document = mainDocument();
+      if (!document?.body) return;
+      marked = document;
+      const width = document.defaultView?.innerWidth ?? 0;
+      const height = document.defaultView?.innerHeight ?? 0;
+      const y = height - VOLUME_BOTTOM - 17;
+      ink = inkFor(backgroundAlong(document, [[width / 2 - 110, y], [width / 2, y], [width / 2 + 110, y]], skip), ink);
+      if (ink === "dark") document.body.setAttribute(VOLUME_INK, "dark");
+      else document.body.removeAttribute(VOLUME_INK);
+    };
+    look();
+    const timer = setInterval(look, VOLUME_LOOK_MS);
+    return () => {
+      clearInterval(timer);
+      try { marked?.body?.removeAttribute(VOLUME_INK); } catch { /* window gone */ }
+    };
+  }, [on]);
 }
 
 function gameInFront(): boolean {
@@ -347,6 +403,7 @@ export function Menus() {
   const settings = useSettings();
   const off = safety.useOff("menus");
   useMenus(settings.enabled && settings.menus && !off);
+  useVolumeInk(settings.enabled && settings.menus && settings.auto_contrast && !off);
   useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
   usePluginTabs(settings.enabled && !off, settings.quick_plugins, settings.order_quick);
   useMainPlugins(settings.enabled && !off, settings.main_plugins, settings.order_main);

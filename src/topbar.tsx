@@ -2,7 +2,7 @@ import { Navigation, QuickAccessTab, Router } from "@decky/ui";
 import { CSSProperties, Component, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NAV_ATTRIBUTE, buttons, useBarNav } from "./barnav";
 import { createPortal } from "react-dom";
-import { brightnessAt, shadeFor } from "./contrast";
+import { Ink, backgroundAlong, inkFor, shadeFor } from "./contrast";
 import { LIBRARY, Place, TopChoice, chipYieldCss, findPlace, headerCss, isLibrary } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
@@ -16,7 +16,10 @@ const LOOK_MS = 1000;
 const REMAINING_MS = 4000;
 const HIDE_KEY = "header";
 
-type Spot = Place & { contrast: number | null };
+type Spot = Place & { contrast: number | null; leaving?: boolean };
+// Steam takes its bar away at once when the STEAM menu closes over a game: AMV's items fade out over this
+// long instead, while the menu slides away.
+const LEAVE_MS = 260;
 
 // How wide AMV's items are in each window, and who to tell when that changes: Steam's bar keeps exactly
 // that room, following AMV's items frame by frame while one slides in or out.
@@ -45,6 +48,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     // all along: it only matches Steam's bar, and Steam's battery no longer shows for a moment first.
     let observer: MutationObserver | null = null;
     let frame = 0;
+    let leaving: ReturnType<typeof setTimeout> | undefined;
     const view = document.defaultView;
     const watch = (on: boolean) => {
       if (on && !observer && document.body && view && typeof view.MutationObserver === "function") {
@@ -70,11 +74,20 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
         const found = findPlace(document, choice);
         watch(!found);
         if (!found) {
-          if (last) { last = ""; setPlace(null); }
+          if (last && !leaving) {
+            setPlace(spot => spot && { ...spot, leaving: true });
+            leaving = setTimeout(() => { leaving = undefined; last = ""; setPlace(null); }, LEAVE_MS);
+          }
           return;
         }
+        // Steam's bar came back while AMV's items were fading out: they stay.
+        if (leaving) { clearTimeout(leaving); leaving = undefined; last = ""; }
         const width = document.defaultView?.innerWidth ?? 1280;
-        const contrast = autoContrast ? brightnessAt(document, width - found.right - 60, found.top + found.height + 14) : null;
+        // What is behind the bar's items, read along the bar's middle line.
+        const end = width - found.right;
+        const middle = found.top + found.height / 2;
+        const behind = autoContrast ? backgroundAlong(document, [[end - 20, middle], [end - 110, middle], [end - 200, middle]]) : null;
+        const contrast = behind == null ? null : Math.round(behind * 50) / 50;
         const next = { ...found, contrast };
         const key = JSON.stringify(next);
         if (key !== last) { last = key; setPlace(next); }
@@ -89,6 +102,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     const timer = setInterval(look, LOOK_MS);
     return () => {
       clearInterval(timer);
+      clearTimeout(leaving);
       watch(false);
       if (frame) view?.cancelAnimationFrame(frame);
       widthWatchers.delete(document);
@@ -298,7 +312,12 @@ function Slot({ show, children }: { show: boolean; children: ReactNode }) {
   return <span ref={element} className={`amv-slot ${show ? "" : "amv-leaving"}`}>{shown.current}</span>;
 }
 
-function Bar({ document, main, games }: { document: Document; main: boolean; games: boolean }) {
+// The bar's items move closer (and then leave the date out) only when they do not fit: over a game Quick
+// Access shows just 348px of its bar.
+const TIGHTER = ["", "amv-tight", "amv-tight amv-tighter"];
+const FIT_MS = 500;
+
+function Bar({ document, main }: { document: Document; main: boolean }) {
   const settings = useSettings();
   const place = useStatusPlace(document, settings.top, settings.auto_contrast);
   const battery = useBattery();
@@ -311,6 +330,22 @@ function Bar({ document, main, games }: { document: Document; main: boolean; gam
   const [showRemaining, setShowRemaining] = useState(false);
   const remainingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const bar = useRef<HTMLDivElement | null>(null);
+  const ink = useRef<Ink>("light");
+  const [tight, setTight] = useState(0);
+  // Whatever changes the bar's items starts again from the normal spacing.
+  const fitKey = [running.length, !!download, unseen > 0, online, place?.right, settings.top.date, settings.battery_percent].join();
+  useLayoutEffect(() => setTight(0), [fitKey]);
+  useEffect(() => {
+    const fit = () => {
+      const element = bar.current;
+      const width = document.defaultView?.innerWidth ?? 0;
+      if (!element || !place || !width) return;
+      if (element.scrollWidth > width - place.right + 1) setTight(level => Math.min(TIGHTER.length - 1, level + 1));
+    };
+    fit();
+    const timer = setInterval(fit, FIT_MS);
+    return () => clearInterval(timer);
+  }, [fitKey, tight, !!place]);
   useEffect(() => () => clearTimeout(remainingTimer.current), []);
   // Steam's bar keeps room for AMV's items as wide as they are now (read each second with the place).
   useEffect(() => {
@@ -330,7 +365,11 @@ function Bar({ document, main, games }: { document: Document; main: boolean; gam
     clearTimeout(remainingTimer.current);
     remainingTimer.current = setTimeout(() => setShowRemaining(false), REMAINING_MS);
   };
-  const style = { top: place.top, height: place.height, "--amv-shade": String(shadeFor(place.contrast)) } as CSSProperties;
+  ink.current = settings.auto_contrast ? inkFor(place.contrast, ink.current) : "light";
+  const dark = ink.current === "dark";
+  // Both shades are numbers the bar's style eases between (see styles.ts), so the ink changes smoothly.
+  const style = { top: place.top, height: place.height, "--amv-shade": dark ? "0" : String(shadeFor(place.contrast)),
+    "--amv-glow": dark ? ".32" : "0" } as CSSProperties;
 
   return <>
     {main && top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
@@ -343,12 +382,13 @@ function Bar({ document, main, games }: { document: Document; main: boolean; gam
         </span>
       </button>
     </div>}
-    <div className="amv-bar" ref={bar} style={{ ...style, right: place.right }}>
+    <div className={`amv-bar ${dark ? "amv-ink-dark" : ""} ${TIGHTER[tight]} ${place.leaving ? "amv-bar-out" : ""}`} ref={bar}
+      style={{ ...style, right: place.right }}>
       <span className="amv-shade" aria-hidden="true" />
       <Slot show={!!download}>
         {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
       </Slot>
-      <GameIcons apps={running} show={games && top.game} />
+      <GameIcons apps={running} show={top.game} />
       <Slot show={unseen > 0}>
         <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
           onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>
@@ -476,16 +516,14 @@ export function TopBar() {
   useBarNav(!!main && settings.enabled && !off);
   useLibraryMark(main, settings.enabled && !off);
   if (!settings.enabled || off) return null;
-  // Over a game Quick Access's bar has only the 348px Steam shows of its window: the open games' icons are
-  // left out there, so the rest keeps the spacing it has on home instead of being squeezed and cut.
   return <>
-    {main && <BarHost document={main} main={true} games={true} />}
-    {menu && menu !== main && <BarHost document={menu} main={false} games={true} relay={main} />}
-    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} games={false} />}
+    {main && <BarHost document={main} main={true} />}
+    {menu && menu !== main && <BarHost document={menu} main={false} relay={main} />}
+    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} />}
   </>;
 }
 
-function BarHost({ document, main, games, relay }: { document: Document; main: boolean; games: boolean; relay?: Document | null }) {
+function BarHost({ document, main, relay }: { document: Document; main: boolean; relay?: Document | null }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!document?.body) return;
@@ -503,7 +541,7 @@ function BarHost({ document, main, games, relay }: { document: Document; main: b
   }, [document]);
   if (!host) return null;
   return createPortal(<Guard document={document}>
-    <Bar document={document} main={main} games={games} />
+    <Bar document={document} main={main} />
     {relay && <Relay from={relay} into={document} />}
   </Guard>, host);
 }
