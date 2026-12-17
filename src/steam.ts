@@ -91,6 +91,20 @@ export function pick(list: ClassModule[], key: string): string | null {
   return names.length === 1 ? `.${names[0]}` : `:is(${names.map(name => `.${name}`).join(", ")})`;
 }
 
+/**
+ * Any of the hashed names the modules give for `key`, each one on its own (`:is(.a, .b)`), or null. Decky's
+ * tables sometimes join the names of two copies of a module under one key ("a b"), while an element on screen
+ * carries only one of them.
+ */
+export function anyName(list: ClassModule[], key: string): string | null {
+  const names = new Set<string>();
+  for (const module of list) {
+    for (const name of (module[key] ?? "").split(".")) if (name) names.add(name);
+  }
+  if (!names.size) return null;
+  return names.size === 1 ? `.${[...names][0]}` : `:is(${[...names].map(name => `.${name}`).join(", ")})`;
+}
+
 /** `build` with the selectors, or nothing if one of them is missing. */
 export function rule(selectors: Array<string | null>, build: (...found: string[]) => string): string {
   return selectors.every(Boolean) ? build(...(selectors as string[])) : "";

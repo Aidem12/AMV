@@ -156,6 +156,10 @@ function Panel() {
         <ToggleField label={t.menus} checked={settings.menus}
           onChange={menus => void updateSettings({ menus })} />
       </PanelSectionRow>
+      {settings.menus && <PanelSectionRow>
+        <ToggleField label={t.glassSettings} checked={settings.glass_settings}
+          onChange={glass_settings => void updateSettings({ glass_settings })} />
+      </PanelSectionRow>}
       <PanelSectionRow>
         <ToggleField label={t.pages} checked={settings.pages}
           onChange={pages => void updateSettings({ pages })} />

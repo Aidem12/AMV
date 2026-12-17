@@ -6,7 +6,7 @@ import { Ink, backgroundAlong, inkFor, shadeFor } from "./contrast";
 import { BAR_EDGE, LIBRARY, Place, TopChoice, chipYieldCss, findPlace, headerCss, isLibrary } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
-import { Odometer } from "./odometer";
+import { Odometer, RollingText } from "./odometer";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, windowDocument } from "./steam";
@@ -207,7 +207,8 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
 
 /**
  * The battery with its percentage written inside: a little smaller, the charge as a faint fill behind
- * the number (and a small bolt before it while charging).
+ * the number (and a small bolt before it while charging). The bolt and the number sit together in the
+ * middle of the icon, small enough for 100 to fit beside the bolt, and the number rolls like the clock.
  */
 function BatteryWithLevel({ level, charging }: { level: number; charging: boolean }) {
   const fill = Math.max(2, Math.round(24 * level));
@@ -215,9 +216,13 @@ function BatteryWithLevel({ level, charging }: { level: number; charging: boolea
     <rect x="1" y="1" width="29" height="16" rx="5" fill="none" stroke="currentColor" strokeWidth="1.8" opacity=".9" />
     <rect x="31.5" y="6" width="2" height="6" rx="1" fill="currentColor" opacity=".9" />
     <rect className="amv-battery-level" x="3.5" y="3.5" width={fill} height="11" rx="2.5" fill="currentColor" opacity=".35" />
-    {charging && <path d="M7.6 3.8 4.6 9.4h2.6l-.8 4.8 3.2-6H7z" fill="currentColor" />}
-    <text x={charging ? 18.5 : 15.5} y="13" textAnchor="middle" fontSize="11" fontWeight="700" fill="currentColor">
-      {Math.round(level * 100)}</text>
+    <foreignObject x="2" y="0" width="27" height="18">
+      <div className="amv-battery-number">
+        {charging && <svg className="amv-battery-bolt" width="5" height="10.4" viewBox="4.6 3.8 5 10.4">
+          <path d="M7.6 3.8 4.6 9.4h2.6l-.8 4.8 3.2-6H7z" fill="currentColor" /></svg>}
+        <Odometer text={String(Math.round(level * 100))} />
+      </div>
+    </foreignObject>
   </svg>;
 }
 
@@ -560,7 +565,7 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
           : <BatteryIcon level={battery.level} charging={battery.charging} />}
       </button>}
       {(top.clock || top.date) && <span className="amv-item amv-clock">
-        {top.date && <span className="amv-date">{formatDate(now)}</span>}
+        {top.date && <span className="amv-date"><RollingText text={formatDate(now)} /></span>}
         {top.clock && <Odometer text={formatClock(now)} />}
       </span>}
       <Slot show={top.avatar && !!avatar}>

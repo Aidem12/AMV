@@ -7,6 +7,7 @@ export const DEFAULTS: Settings = {
   auto_contrast: true,
   battery_percent: true,
   battery_inside: false,
+  glass_settings: false,
   menus: true,
   pages: true,
   quick_start: false,
