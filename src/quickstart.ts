@@ -9,13 +9,13 @@ import { mainDocument, modules, pick } from "./steam";
 // changes: a touch still opens the page, and a game that is not installed, or any game while another one
 // is running, gets Steam's usual A.
 //
-// Steam opens the game's page whenever a game starts (to show its progress there). After A, AMV skips
+// Steam opens the game's page whenever a game starts (to show its progress there). After A, Vitrum skips
 // that one opening, for that game and for a few seconds, so the game opens from the home row itself;
 // Steam's questions and errors about the launch are dialogs and still show.
 //
 // Steam sends each gamepad press to the focused element as a DOM event ("vgp_onok" for A,
-// "vgp_onbuttondown" with the button number for the others). AMV listens before the game's capsule does
-// and only takes the press when it handles it; the listeners go away when AMV stops.
+// "vgp_onbuttondown" with the button number for the others). Vitrum listens before the game's capsule does
+// and only takes the press when it handles it; the listeners go away when Vitrum stops.
 
 const BUTTON_X = 3;
 const CHECK_MS = 2000;

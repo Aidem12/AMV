@@ -7,11 +7,11 @@ import { safety } from "./safety";
 // one opens Quick Access on that plugin's panel, as Decky's list would.
 //
 // Steam builds that menu with a fixed list of entries. Every element Steam draws goes through the shared
-// JSX helper Decky exposes (SP_JSX); while AMV runs and some plugin is chosen, AMV looks at each list that
+// JSX helper Decky exposes (SP_JSX); while Vitrum runs and some plugin is chosen, Vitrum looks at each list that
 // helper builds, and only the STEAM menu's (a column menu whose entries include Steam's "power" entry)
 // gets one more entry per plugin, drawn by Steam's own entry component, so it looks, moves and takes the
-// gamepad like the others. Anything else passes through untouched. When AMV stops, the helper is Steam's
-// again; if another plugin wrapped it after AMV, AMV's wrapper only stops adding.
+// gamepad like the others. Anything else passes through untouched. When Vitrum stops, the helper is Steam's
+// again; if another plugin wrapped it after Vitrum, Vitrum's wrapper only stops adding.
 
 type DeckyPlugin = { name: string; icon?: ReactNode };
 type Loader = { plugins?: DeckyPlugin[]; deckyState?: { setActivePlugin?: (name: string) => void } };
@@ -24,7 +24,7 @@ const ANCHOR = "power";
 let wanted: string[] = [];
 let order: string[] = [];
 let wrapped: { runtime: Runtime; original: Jsx; wrapper: Jsx } | null = null;
-// AMV's pieces can run in more than one window at once: the helper is given back only when the last one
+// Vitrum's pieces can run in more than one window at once: the helper is given back only when the last one
 // stops, and taken again if it was given back while one still needs it.
 let users = 0;
 let rewraps = 0;
@@ -44,11 +44,11 @@ function openPlugin(name: string) {
     loader()?.deckyState?.setActivePlugin?.(name);
     Navigation.OpenQuickAccessMenu(QuickAccessTab.Decky);
   } catch (error) {
-    console.error("[AMV] could not open plugin", error);
+    console.error("[Vitrum] could not open plugin", error);
   }
 }
 
-/** The STEAM menu's entries with AMV's plugin entries before "power"; null for any other list. */
+/** The STEAM menu's entries with Vitrum's plugin entries before "power"; null for any other list. */
 function withPlugins(props: Record<string, unknown>, jsx: Jsx): Record<string, unknown> | null {
   if (props.role !== "menu" || props["flow-children"] !== "column") return null;
   const children = props.children;
@@ -82,7 +82,7 @@ function entryId(element: Element): string | null {
 function wrap(): boolean {
   if (wrapped && wrapped.runtime === runtime() && wrapped.runtime.jsxs === wrapped.wrapper) return true;
   if (wrapped) {
-    // Someone put another helper in its place: AMV's old one, if still called, only passes through.
+    // Someone put another helper in its place: Vitrum's old one, if still called, only passes through.
     if (rewraps >= MAX_REWRAPS) return true;
     rewraps++;
     wrapped = null;
@@ -106,7 +106,7 @@ function wrap(): boolean {
   return true;
 }
 
-/** Gives Steam its JSX helper back (or, if another plugin wrapped it after AMV, just stops adding). */
+/** Gives Steam its JSX helper back (or, if another plugin wrapped it after Vitrum, just stops adding). */
 export function releaseMainPlugins() {
   users = 0;
   rewraps = 0;

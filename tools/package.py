@@ -6,7 +6,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "out"
-PLUGIN_FOLDER = "AMV"
+PLUGIN_FOLDER = "Vitrum"
 
 
 def stale_build():

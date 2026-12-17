@@ -1,4 +1,4 @@
-// AMV's own table of Steam style names, for the parts neither Steam (`classMap`) nor Decky's tables name
+// Vitrum's own table of Steam style names, for the parts neither Steam (`classMap`) nor Decky's tables name
 // any more (see steam.ts).
 //
 // Since Steam 11255874 the hashed names do not change between Steam versions, so this table keeps working

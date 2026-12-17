@@ -6,7 +6,7 @@ import { mainDocument, modules, placeSheet, removeSheet, rules } from "./steam";
  * "Hide friends playing": no notice that a friend started a game (no toast, no sound, no line among the
  * notifications, no count on the bell), and no friend's picture on a game's cover when a friend plays it.
  *
- * Steam's NotificationStore.ProcessNotification cannot be replaced (Steam makes it read-only), so AMV steps
+ * Steam's NotificationStore.ProcessNotification cannot be replaced (Steam makes it read-only), so Vitrum steps
  * into the helpers it calls, which live on the store's prototype: it gives the store its own copies that
  * answer "no" for Steam's "friend in game" notices (type 3) and pass everything else to Steam's, and it
  * takes those notices out of the notifications list as Steam announces the list changed. Turned off, the
@@ -83,7 +83,7 @@ export function useQuietFriends(on: boolean) {
       const notifications = store();
       if (notifications) release = quietNotices(notifications);
     } catch (error) {
-      console.warn("[AMV] friends' notices left to Steam", error);
+      console.warn("[Vitrum] friends' notices left to Steam", error);
     }
     let placed: Document | null = null;
     const check = () => {

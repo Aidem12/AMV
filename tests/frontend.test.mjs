@@ -35,10 +35,10 @@ const { default: load } = await import("../dist/index.js");
 
 test("adds the top bar and the menus, and removes them again", async () => {
   const plugin = load();
-  assert.equal(plugin.name, "AMV");
-  assert.ok(globals.has("AMVTopBar"));
-  assert.ok(globals.has("AMVMenus"));
-  assert.ok(globals.has("AMVPages"));
+  assert.equal(plugin.name, "Vitrum");
+  assert.ok(globals.has("VitrumTopBar"));
+  assert.ok(globals.has("VitrumMenus"));
+  assert.ok(globals.has("VitrumPages"));
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.deepEqual(calls[0], ["get_settings"]);
   plugin.onDismount();

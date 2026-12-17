@@ -8,9 +8,9 @@ import { MAIN_MENU, QUICK_ACCESS, modules, placeSheet, removeSheet, windowDocume
 // Each entry gets a stable name: the STEAM menu's entries carry Steam's own internal key (home,
 // library, store…), the Quick Access tabs their fixed id (quickaccess_tab_4…). Neither depends on the
 // language or on hashed class names. A hidden entry is marked, the mark hides it, and the gamepad skips
-// it: Steam asks every navigation node whether it can take focus, and AMV answers "no" for a node inside
-// a marked entry (the question is wrapped while AMV runs and given back untouched when it stops). The
-// running game and Decky's own tab are never hidden, so AMV can always be reached to undo it.
+// it: Steam asks every navigation node whether it can take focus, and Vitrum answers "no" for a node inside
+// a marked entry (the question is wrapped while Vitrum runs and given back untouched when it stops). The
+// running game and Decky's own tab are never hidden, so Vitrum can always be reached to undo it.
 
 export const HIDDEN = "data-amv-hidden";
 const ENTRY = "data-amv-entry";
@@ -48,7 +48,7 @@ function guardFocus(): boolean {
   return true;
 }
 
-/** Gives Steam its question back (or, if another plugin wrapped it after AMV, just stops answering). */
+/** Gives Steam its question back (or, if another plugin wrapped it after Vitrum, just stops answering). */
 export function releaseFocus() {
   skipping = false;
   if (!guarded) return;

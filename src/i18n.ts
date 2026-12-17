@@ -1,7 +1,7 @@
 // Spanish when Steam is in Spanish, English otherwise. Few words: the interface explains itself.
 
 const en = {
-  enabled: "AMV",
+  enabled: "Vitrum",
   topBar: "Top bar",
   clock: "Clock",
   date: "Date",
@@ -34,7 +34,7 @@ const en = {
 };
 
 const es: typeof en = {
-  enabled: "AMV",
+  enabled: "Vitrum",
   topBar: "Barra superior",
   clock: "Hora",
   date: "Fecha",

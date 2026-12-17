@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { settings } from "./settings";
 import { strings } from "./i18n";
 
-// Safe mode. Each piece of AMV (the top bar, the menus, the pages) reports its failures here.
+// Safe mode. Each piece of Vitrum (the top bar, the menus, the pages) reports its failures here.
 // With safe mode on, a piece that fails is switched off for the rest of the session and Steam's own
 // interface comes back in its place; one quiet notice says so. With it off, the piece keeps trying,
 // and is only switched off if it keeps failing (several times in a minute).
@@ -28,7 +28,7 @@ function switchOff(feature: Feature) {
   changed();
   try {
     const t = strings();
-    toaster.toast({ title: "AMV", body: t.restored, duration: 4000, playSound: false });
+    toaster.toast({ title: "Vitrum", body: t.restored, duration: 4000, playSound: false });
   } catch {
     // No notices available.
   }
@@ -36,7 +36,7 @@ function switchOff(feature: Feature) {
 
 export const safety = {
   failed(feature: Feature, error: unknown) {
-    console.error(`[AMV] ${feature} failed`, error);
+    console.error(`[Vitrum] ${feature} failed`, error);
     if (settings().safe_mode) { switchOff(feature); return; }
     const now = Date.now();
     const recent = (failures.get(feature) ?? []).filter(time => now - time < WINDOW_MS);

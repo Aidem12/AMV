@@ -18,12 +18,12 @@ const REMAINING_MS = 4000;
 const HIDE_KEY = "header";
 
 type Spot = Place & { contrast: number | null; leaving?: boolean };
-// Steam takes its bar away at once when the STEAM menu closes over a game: AMV's items fade out over this
+// Steam takes its bar away at once when the STEAM menu closes over a game: Vitrum's items fade out over this
 // long instead, while the menu slides away.
 const LEAVE_MS = 260;
 
-// How wide AMV's items are in each window, and who to tell when that changes: Steam's bar keeps exactly
-// that room, following AMV's items frame by frame while one slides in or out.
+// How wide Vitrum's items are in each window, and who to tell when that changes: Steam's bar keeps exactly
+// that room, following Vitrum's items frame by frame while one slides in or out.
 const barWidths = new WeakMap<Document, number>();
 const widthWatchers = new Map<Document, () => void>();
 
@@ -34,7 +34,7 @@ function setBarWidth(document: Document, width: number) {
 }
 
 // Over a game Steam shows only the first 348px of Quick Access's own bar. While Quick Access is open there,
-// AMV draws the whole bar in Steam's main window instead, where it was at home: it shows through the panel's
+// Vitrum draws the whole bar in Steam's main window instead, where it was at home: it shows through the panel's
 // clear header, as wide as at home, and Quick Access's own copy stays empty.
 type GameQuick = { inGame: boolean; open: boolean };
 const SHUT: GameQuick = { inGame: false, open: false };
@@ -102,7 +102,7 @@ function useGameQuickWatch(quick: Document | null, on: boolean) {
 
 /**
  * While Quick Access is open over a game, the game behind it blurs as it does behind the STEAM menu (see
- * blur.ts). If the STEAM menu opens as Quick Access closes, its blur is Steam's own: AMV leaves it alone.
+ * blur.ts). If the STEAM menu opens as Quick Access closes, its blur is Steam's own: Vitrum leaves it alone.
  */
 function useGameBlur(main: Document | null, on: boolean) {
   const game = useGameQuick();
@@ -121,7 +121,7 @@ function useGameBlur(main: Document | null, on: boolean) {
   useEffect(() => () => { try { setGameBlur(false); } catch { /* Steam is going away */ } }, []);
 }
 
-/** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
+/** Hides Steam's status items that Vitrum replaces and says where Vitrum draws its own; null while not found. */
 function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean, main: boolean): Spot | null {
   const [place, setPlace] = useState<Spot | null>(null);
   const { clock, battery, wifi, avatar } = top;
@@ -132,7 +132,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     widthWatchers.set(document, () => {
       try { if (last) placeSheet(document, HIDE_KEY, room()); } catch { /* the next look puts it right */ }
     });
-    // While Steam's bar is not there (over a game, until a side menu opens) the window is watched, so AMV's
+    // While Steam's bar is not there (over a game, until a side menu opens) the window is watched, so Vitrum's
     // items take their place the moment it appears. The rule that hides Steam's own items stays in place
     // all along: it only matches Steam's bar, and Steam's battery no longer shows for a moment first.
     let observer: MutationObserver | null = null;
@@ -171,7 +171,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
           }
           return;
         }
-        // Steam's bar came back while AMV's items were fading out: they stay.
+        // Steam's bar came back while Vitrum's items were fading out: they stay.
         if (leaving) { clearTimeout(leaving); leaving = undefined; last = ""; }
         const width = document.defaultView?.innerWidth ?? 1280;
         // What is behind the bar's items, read along the bar's middle line.
@@ -376,7 +376,7 @@ function openNotifications() {
 }
 
 /**
- * Presses Steam's own (hidden) bar button `name`, so AMV's copy does exactly what Steam's does: Wi-Fi opens
+ * Presses Steam's own (hidden) bar button `name`, so Vitrum's copy does exactly what Steam's does: Wi-Fi opens
  * the Internet settings, the download opens Downloads. False when Steam's button is not there.
  */
 function pressSteam(document: Document, name: string): boolean {
@@ -391,7 +391,7 @@ function pressSteam(document: Document, name: string): boolean {
 }
 
 // The last picture seen: over a game, while Quick Access is open, Steam takes its bar (and the picture in
-// it) away, but AMV's bar is still drawn.
+// it) away, but Vitrum's bar is still drawn.
 let lastAvatar = "";
 
 /** The profile picture in Steam's (hidden) bar: the picture alone, without the frame around it. */
@@ -506,7 +506,7 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
     return () => clearInterval(timer);
   }, [fitKey, tight, !!place]);
   useEffect(() => () => clearTimeout(remainingTimer.current), []);
-  // Steam's bar keeps room for AMV's items as wide as they are now (read each second with the place).
+  // Steam's bar keeps room for Vitrum's items as wide as they are now (read each second with the place).
   useEffect(() => {
     const element = bar.current;
     const observer = element && typeof ResizeObserver !== "undefined"

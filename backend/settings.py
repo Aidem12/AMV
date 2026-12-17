@@ -1,4 +1,4 @@
-"""AMV settings, kept between sessions. Anything unknown or of the wrong type falls back to the default,
+"""Vitrum settings, kept between sessions. Anything unknown or of the wrong type falls back to the default,
 so a damaged or older file never breaks the interface."""
 import json
 import os

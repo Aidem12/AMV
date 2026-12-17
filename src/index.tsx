@@ -15,9 +15,9 @@ import { loadSettings, updateSettings, useSettings } from "./settings";
 import { removeEverything } from "./steam";
 import { TopBar } from "./topbar";
 
-const BAR = "AMVTopBar";
-const MENUS = "AMVMenus";
-const PAGES = "AMVPages";
+const BAR = "VitrumTopBar";
+const MENUS = "VitrumMenus";
+const PAGES = "VitrumPages";
 
 type Side = {
   title: string;
@@ -30,10 +30,10 @@ type Side = {
   before?: string;
 };
 
-// Decky's own tab can be moved but never hidden (AMV is reached through it).
+// Decky's own tab can be moved but never hidden (Vitrum is reached through it).
 const NEVER_HIDDEN = ["999"];
 
-/** What the menu shows now, in the order chosen (anything new goes where AMV would put it). */
+/** What the menu shows now, in the order chosen (anything new goes where Vitrum would put it). */
 function shownInOrder(side: Side, hidden: string[], added: string[], saved: string[]): string[] {
   const entries = side.entries.filter(key => !hidden.includes(key));
   const plugins = added.map(name => PLUGIN_ID + name);
@@ -201,8 +201,8 @@ export default definePlugin(() => {
   routerHook.addGlobalComponent(MENUS, Menus);
   routerHook.addGlobalComponent(PAGES, Pages);
   return {
-    name: "AMV",
-    titleView: <div className={staticClasses.Title}>AMV</div>,
+    name: "Vitrum",
+    titleView: <div className={staticClasses.Title}>Vitrum</div>,
     content: <Panel />,
     icon: <IoSparklesOutline />,
     onDismount() {

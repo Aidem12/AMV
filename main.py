@@ -6,10 +6,22 @@ import decky
 from backend import settings as stored
 
 
+# The plugin was called AMV before: its settings are taken over the first time Vitrum starts.
+PREVIOUS_FOLDER = "AMV"
+
+
 class Plugin:
     def _setup(self, settings_dir):
         self.path = os.path.join(settings_dir, "settings.json")
-        self.settings = stored.load(self.path)
+        previous = os.path.join(os.path.dirname(os.path.normpath(settings_dir)), PREVIOUS_FOLDER, "settings.json")
+        if not os.path.exists(self.path) and os.path.exists(previous):
+            self.settings = stored.load(previous)
+            try:
+                stored.save(self.path, self.settings)
+            except OSError:
+                pass
+        else:
+            self.settings = stored.load(self.path)
         self.lock = asyncio.Lock()
 
     def _ready(self):
@@ -20,7 +32,7 @@ class Plugin:
 
     async def _main(self):
         self._ready()
-        decky.logger.info("AMV ready")
+        decky.logger.info("Vitrum ready")
 
     async def _unload(self):
         pass

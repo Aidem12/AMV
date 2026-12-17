@@ -2,14 +2,14 @@ import { useEffect } from "react";
 import { safety } from "./safety";
 import { mainDocument, modules, pick } from "./steam";
 
-// The top bar with the D-pad. On home, Up from the row of games goes to AMV's bar (the song first) instead
+// The top bar with the D-pad. On home, Up from the row of games goes to Vitrum's bar (the song first) instead
 // of Steam's hidden search; Left and Right move along every button in the bar (the song, Steam's own
 // buttons such as the system update, the download, the running game, notifications, Wi-Fi, battery), A
 // presses the chosen one, and Down or B go back to the games. If Steam's focus lands in
 // its own bar some other way, the same happens from there.
 //
-// The bar is drawn by AMV outside Steam's gamepad map, so AMV follows the presses itself: Steam sends each
-// press to the focused element as a DOM event, and AMV listens before it does and takes only the presses it
+// The bar is drawn by Vitrum outside Steam's gamepad map, so Vitrum follows the presses itself: Steam sends each
+// press to the focused element as a DOM event, and Vitrum listens before it does and takes only the presses it
 // handles while the bar is chosen. The focus itself stays where Steam had it.
 
 const UP = 9;
@@ -52,7 +52,7 @@ function inside(target: EventTarget | null, selector: string | null): boolean {
   return !!selector && !!element?.closest?.(selector);
 }
 
-/** The bar's buttons that can be seen now, AMV's and Steam's own, left to right. */
+/** The bar's buttons that can be seen now, Vitrum's and Steam's own, left to right. */
 export function buttons(document: Document): HTMLElement[] {
   const steam = places().steam;
   return [...document.querySelectorAll<HTMLElement>(`[${NAV_ATTRIBUTE}]${steam ? `, ${steam}` : ""}`)]

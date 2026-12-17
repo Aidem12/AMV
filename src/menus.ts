@@ -258,7 +258,7 @@ ${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 25
 
 /**
  * Quick Access's window takes its size from an empty placeholder in Steam's main window. Over Steam's
- * pages the placeholder stops 40px above the bottom, kept for the button legend AMV hides; reaching the
+ * pages the placeholder stops 40px above the bottom, kept for the button legend Vitrum hides; reaching the
  * bottom, the window (and the panel) goes all the way down, as the STEAM menu does.
  */
 function placeholderCss(): string {
@@ -268,7 +268,7 @@ function placeholderCss(): string {
 /**
  * Behind an open side menu Steam lays a 70% black backdrop that blurs what is under it. Over Steam's pages
  * the blur makes it glass. A game is drawn apart: there the blur comes from the Deck's compositor, which
- * Steam asks for behind the STEAM menu (and AMV behind Quick Access, see blur.ts), and the backdrop is only a
+ * Steam asks for behind the STEAM menu (and Vitrum behind Quick Access, see blur.ts), and the backdrop is only a
  * tint. With the game in front it is lighter, so both side menus read as glass.
  */
 function gameBackdropCss(): string {

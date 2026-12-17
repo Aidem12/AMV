@@ -1,9 +1,9 @@
 import { ClassModule, modules, pick, rules } from "./steam";
 
 // Steam's own status items in the top bar (clock, battery, Wi-Fi, profile picture), found by the
-// readable names of Steam's header styles. The ones AMV replaces are taken out, and the bar keeps, at its
-// right end, exactly the room AMV's own items need: search, notifications and AMV's items then sit in one
-// evenly spaced group. If the header styles are not found, nothing is hidden and AMV draws nothing.
+// readable names of Steam's header styles. The ones Vitrum replaces are taken out, and the bar keeps, at its
+// right end, exactly the room Vitrum's own items need: search, notifications and Vitrum's items then sit in one
+// evenly spaced group. If the header styles are not found, nothing is hidden and Vitrum draws nothing.
 
 export type TopChoice = { clock: boolean; battery: boolean; wifi: boolean; avatar: boolean };
 
@@ -15,17 +15,17 @@ function replaced(classes: ClassModule, top: TopChoice): string[] {
   if (top.clock) list.push(inHeader("Clock"));
   if (top.battery) list.push(inHeader("BatteryIcon"));
   if (top.wifi && classes.WirelessIcon) list.push(inHeader("WirelessIcon"));
-  // Steam's picture (and the frame chosen for it on Steam) always leaves; AMV draws the picture itself.
+  // Steam's picture (and the frame chosen for it on Steam) always leaves; Vitrum draws the picture itself.
   if (classes.CurrentUserAvatar) list.push(`${inHeader("HeaderItem")}:has(.${classes.CurrentUserAvatar})`);
   return list;
 }
 
-/** Space kept between Steam's last button and AMV's items, and at the screen's edge. */
+/** Space kept between Steam's last button and Vitrum's items, and at the screen's edge. */
 export const BAR_GAP = 10;
 export const BAR_EDGE = 16;
 
 /**
- * The rule that hides the Steam items AMV replaces and keeps `room` pixels for AMV's items at the end of
+ * The rule that hides the Steam items Vitrum replaces and keeps `room` pixels for Vitrum's items at the end of
  * the bar (empty when Steam's header is not recognised).
  */
 export function headerCss(top: TopChoice, room: number): string {
@@ -49,7 +49,7 @@ export function isLibrary(path: string): boolean {
 /**
  * The game search shows only in the library: everywhere else (home, the side menus' bars, a plugin's
  * page, Decky's settings, over a game) it is left out. Steam's bell and
- * download icon are left out everywhere: AMV draws its own, the bell only while there are notifications
+ * download icon are left out everywhere: Vitrum draws its own, the bell only while there are notifications
  * not yet seen and the game being downloaded with its progress. The band Steam lays behind the bar while
  * a menu is open or the bar is chosen stays clear.
  */
@@ -76,9 +76,9 @@ ${band}::before, .${classes.Header}::before { background: transparent !important
 
 /**
  * Steam adds buttons of its own to the bar now and then: the system update (a gear), a drive that needs
- * formatting, family view, a connection warning, voice chat, unread chats, the profile picture. AMV leaves
- * them where Steam puts them, just left of AMV's items, each in a round spot of its own, and the D-pad
- * reaches them like AMV's buttons (see barnav). Chosen, they get the same light circle.
+ * formatting, family view, a connection warning, voice chat, unread chats, the profile picture. Vitrum leaves
+ * them where Steam puts them, just left of Vitrum's items, each in a round spot of its own, and the D-pad
+ * reaches them like Vitrum's buttons (see barnav). Chosen, they get the same light circle.
  */
 function steamItemsCss(classes: ClassModule): string {
   const item = `.${classes.Header} .${classes.HeaderItem}`;
@@ -97,7 +97,7 @@ ${item}.amv-nav-focus svg, ${item}.gpfocus svg { filter: drop-shadow(0 0 6px rgb
  * The song chip belongs to the home screen, and only while nothing else needs that corner: it steps aside
  * while a side menu is open (Steam marks its blurred backdrop visible) and while an options menu or a
  * confirmation window is open (a game's options, power, restart…). Elsewhere it stays out of the way. (The
- * volume popup used to open in that corner; AMV shows it low in the middle of the screen.)
+ * volume popup used to open in that corner; Vitrum shows it low in the middle of the screen.)
  */
 export function chipYieldCss(): string {
   const away = "opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none;";
@@ -117,13 +117,13 @@ export function chipYieldCss(): string {
 
 export type Place = { top: number; height: number; right: number };
 
-/** Where AMV draws its items: the right end of Steam's bar, in the room kept for them. Null when not found. */
+/** Where Vitrum draws its items: the right end of Steam's bar, in the room kept for them. Null when not found. */
 export function findPlace(document: Document, top: TopChoice): Place | null {
   for (const classes of headers()) {
     const header = document.querySelector(`.${classes.Header}`);
     const headerRect = header?.getBoundingClientRect();
     if (!header || !headerRect || headerRect.height <= 0 || headerRect.top < 0) continue;
-    // Steam's bar is only trusted when the items AMV replaces are where AMV expects them.
+    // Steam's bar is only trusted when the items Vitrum replaces are where Vitrum expects them.
     if (!replaced(classes, top).some(selector => document.querySelector(selector))) continue;
     // Over a game the Quick Access window's bar spans only the panel, not the whole window.
     const width = document.defaultView?.innerWidth ?? headerRect.right;

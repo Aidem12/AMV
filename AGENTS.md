@@ -1,4 +1,4 @@
-# AMV: notes for agents
+# Vitrum: notes for agents
 
 Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 
@@ -9,7 +9,7 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 - No AI attribution: no `Co-Authored-By` trailers for agents and no "Generated with" lines in commits or
   pull requests. The owner is the only contributor.
 - No external services, telemetry or credentials.
-- Never change Steam's files. Everything AMV hides or adds must come back when it stops or fails.
+- Never change Steam's files. Everything Vitrum hides or adds must come back when it stops or fails.
 - Never write Steam's hashed class names in the styles. Resolve them from readable names (`modules()` /
   `pick()` in `src/steam.ts`); a missing name drops the rule, never breaks the page. Steam's newer builds
   (ES modules, CLSTAMP 11347972 on) dropped most readable names: `steam.ts` also reads Decky's
@@ -23,33 +23,33 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
 
 ## Layout
 - `main.py`, `backend/settings.py`: settings (`get_settings`, `set_settings`), cleaned on load and save.
-- `src/index.tsx`: plugin entry, Quick Access panel, adds the `AMVTopBar`, `AMVMenus` and `AMVPages`
+- `src/index.tsx`: plugin entry, Quick Access panel, adds the `VitrumTopBar`, `VitrumMenus` and `VitrumPages`
   global components.
 - `src/steam.ts`: Steam style modules (`modules`, `pick`, `rule`), the windows (main, STEAM menu, Quick
-  Access) and AMV's style sheets in them.
+  Access) and Vitrum's style sheets in them.
 - `src/topbar.tsx`: the bar, drawn in Steam's window over the place of the hidden status items.
-- `src/native.ts`: takes out Steam's header items AMV replaces and the game search (keeping room for AMV's
+- `src/native.ts`: takes out Steam's header items Vitrum replaces and the game search (keeping room for Vitrum's
   at the bar's end), styles the bar's buttons when chosen, finds that place, and says when the song
   chip steps aside (search, side menus, options menus, volume, any page but home).
-- `src/barnav.ts`: the top bar with the D-pad, AMV's buttons and Steam's own clickable ones (Up from the home row, Left/Right, A, Down/B), following
+- `src/barnav.ts`: the top bar with the D-pad, Vitrum's buttons and Steam's own clickable ones (Up from the home row, Left/Right, A, Down/B), following
   Steam's gamepad events before the focused element gets them.
 - `src/menus.ts`: glass for the STEAM and Quick Access menu windows, and the rounded options menus
   (a game's options, power) in the main window.
 - `src/entries.ts`: hides chosen menu entries (Steam's own keys / tab ids) and makes the gamepad skip
-  them by wrapping the nav node `GetFocusable` while AMV runs.
+  them by wrapping the nav node `GetFocusable` while Vitrum runs.
 - `src/quicktabs.tsx`: chosen plugins as Quick Access tabs, added to Steam's tab list (removed, with the
-  tabs, when AMV stops). Older Decky: through a wrapper around `tabsHook.render`. Decky 4 binds that render
-  once, so AMV finds Steam's (persistent) tab list through React and arranges it directly. Do not use
+  tabs, when Vitrum stops). Older Decky: through a wrapper around `tabsHook.render`. Decky 4 binds that render
+  once, so Vitrum finds Steam's (persistent) tab list through React and arranges it directly. Do not use
   Decky 4's `tabsHook.add` for this: a tab added after Quick Access first drew is pushed again on every
   draw.
 - `src/mainplugins.tsx`: chosen plugins as STEAM menu entries. While some plugin is chosen, the shared
   `SP_JSX.jsxs` is wrapped and only the STEAM menu's list (a column `role="menu"` whose entries include
-  Steam's `power` key) gets extra entries of Steam's own entry type; given back when AMV stops.
+  Steam's `power` key) gets extra entries of Steam's own entry type; given back when Vitrum stops.
 - `src/quickstart.ts`: optional quick start on the home row (A starts an installed game, X opens its page),
   through capture listeners for Steam's `vgp_onok` / `vgp_onbuttondown` events on the main window.
 - `src/order.ts`: the chosen order of a side menu (`arrangeBy`), used by `quicktabs.tsx` (Steam's tab
-  list, put back in Steam's order when AMV stops) and `mainplugins.tsx` (the STEAM menu's list).
-- Settings are read again at boot, each read with a time limit, until AMV's backend answers (at boot a call
+  list, put back in Steam's order when Vitrum stops) and `mainplugins.tsx` (the STEAM menu's list).
+- Settings are read again at boot, each read with a time limit, until Vitrum's backend answers (at boot a call
   can be made before Decky's connection is ready and never answer).
 - `src/pages.ts`: the main window's look (capsules, home layout, game logos, game page, search, footer left out).
 - `src/safety.ts`: safe mode (a failing piece switches off and Steam's own comes back).

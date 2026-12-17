@@ -1,5 +1,5 @@
 // Automatic contrast: the bar and the volume popup are transparent, so their ink follows what is behind
-// them: white over dark pictures and pages, near-black over bright ones. AMV reads what is right under
+// them: white over dark pictures and pages, near-black over bright ones. Vitrum reads what is right under
 // them in Steam's window: a picture (measured once per spot, a few pixels) or a solid background colour.
 // A running game is drawn apart from Steam's windows and cannot be read: over a game the ink stays white,
 // with its soft dark shade.
@@ -69,7 +69,7 @@ function solid(color: string | undefined): number | null {
 
 /**
  * 0 (dark) … 1 (bright): what Steam's window shows behind a point, from the first picture or solid
- * colour under it. AMV's own items, and whatever matches `skip`, are looked through. Null when nothing
+ * colour under it. Vitrum's own items, and whatever matches `skip`, are looked through. Null when nothing
  * can be read (over a game).
  */
 export function backgroundAt(document: Document, x: number, y: number, skip?: string | null): number | null {

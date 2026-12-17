@@ -8,15 +8,15 @@ import { QUICK_ACCESS, mainDocument, modules, pick, windowDocument } from "./ste
 // opens in one press instead of through Decky's list.
 //
 // Decky already hooks Quick Access to add its own tab: each time the menu draws, Decky's tabs hook
-// receives Steam's list of tabs. AMV wraps that hook while it runs and, after Decky's turn, puts one tab
+// receives Steam's list of tabs. Vitrum wraps that hook while it runs and, after Decky's turn, puts one tab
 // per chosen plugin in the list (and takes away the ones no longer chosen). The plugin's own panel is
-// shown inside, as in Decky. When AMV stops, its tabs leave the list and the hook is Decky's again.
+// shown inside, as in Decky. When Vitrum stops, its tabs leave the list and the hook is Decky's again.
 //
 // Decky 4 draws its tabs from a component it binds once, so wrapping its hook changes nothing there.
 // Its own way to add tabs (`add`) is not used: a tab added after Quick Access first drew is pushed again
 // on every draw, and the list keeps growing. Steam keeps the same list of tabs from one opening to the
-// next, so AMV finds that list (through React) and arranges it directly, as it did inside the hook; the
-// change shows the next time the menu opens. Decky counts only its own tabs there, so AMV's don't
+// next, so Vitrum finds that list (through React) and arranges it directly, as it did inside the hook; the
+// change shows the next time the menu opens. Decky counts only its own tabs there, so Vitrum's don't
 // disturb it.
 
 type DeckyPlugin = { name: string; content?: ReactNode; icon?: ReactNode; titleView?: ReactNode };
@@ -28,7 +28,7 @@ const FIRST_KEY = 2000;
 const keys = new Map<string, number>();
 let wanted: string[] = [];
 let order: string[] = [];
-// Where each tab first was, so Steam's order can be put back when AMV stops.
+// Where each tab first was, so Steam's order can be put back when Vitrum stops.
 const firstPlace = new Map<number, number>();
 
 const tabId = (tab: Tab) => tab?.amv ? PLUGIN_ID + tab.amv : String(tab?.key);
@@ -43,10 +43,10 @@ function loader(): Loader | undefined {
   return (globalThis as unknown as { DeckyPluginLoader?: Loader }).DeckyPluginLoader;
 }
 
-/** The plugins that can be added (AMV itself is left out: it already lives in Decky's tab). */
+/** The plugins that can be added (Vitrum itself is left out: it already lives in Decky's tab). */
 export function pluginNames(): string[] {
   try {
-    return (loader()?.plugins ?? []).map(plugin => plugin.name).filter(name => !!name && name !== "AMV");
+    return (loader()?.plugins ?? []).map(plugin => plugin.name).filter(name => !!name && name !== "Vitrum");
   } catch {
     return [];
   }
@@ -66,7 +66,7 @@ function keyFor(name: string): number {
 class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
-  componentDidCatch(error: unknown) { console.error("[AMV] plugin tab failed", error); }
+  componentDidCatch(error: unknown) { console.error("[Vitrum] plugin tab failed", error); }
   render() { return this.state.broken ? null : this.props.children; }
 }
 
@@ -144,7 +144,7 @@ function wrap(): boolean {
   return true;
 }
 
-/** Takes AMV's tabs out of Steam's list and gives Decky its hook back. */
+/** Takes Vitrum's tabs out of Steam's list and gives Decky its hook back. */
 export function releaseTabs() {
   if (lastTabs) {
     for (let index = lastTabs.length - 1; index >= 0; index--) {
@@ -172,7 +172,7 @@ export function usePluginTabs(on: boolean, names: string[], sequence: string[]) 
     wanted = list ? list.split("\n") : [];
     order = ordered ? ordered.split("\n") : [];
     // Decky 4: Steam's list is arranged now and checked again now and then (Steam can build a new one,
-    // and a plugin can load after AMV).
+    // and a plugin can load after Vitrum).
     const place = () => {
       try {
         const tabs = steamTabs();

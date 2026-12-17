@@ -9,11 +9,11 @@ import { KNOWN } from "./known";
 // constant, and only a few modules keep their readable names. The hashed names themselves no longer change
 // from one Steam version to the next (Decky's tables, made for one version, match later ones).
 //
-// So AMV looks a readable name up in three places, all read live:
+// So Vitrum looks a readable name up in three places, all read live:
 // - `classMap`, the modules Steam still ships with their names;
 // - Decky's own name tables (`quickAccessMenuClasses`, `mainMenuAppRunningClasses`…), which Decky keeps
 //   up to date for each Steam version;
-// - AMV's own table (known.ts) for what neither has: the top bar, the home screen and a few loose names.
+// - Vitrum's own table (known.ts) for what neither has: the top bar, the home screen and a few loose names.
 // If a name is in none of them, or Steam drops the element, no rule is written and that part of Steam
 // keeps its own look.
 //
@@ -74,7 +74,7 @@ export function modules(...keys: string[]): ClassModule[] {
 }
 
 /**
- * One copy of a rule for each module (and nothing when there is none). A module AMV completes and Decky's
+ * One copy of a rule for each module (and nothing when there is none). A module Vitrum completes and Decky's
  * own table often give the same rule: it is written once.
  */
 export function rules(list: ClassModule[], rule: (classes: ClassModule) => string): string {
@@ -115,7 +115,7 @@ export function windowDocument(id: string): Document | null {
   }
 }
 
-/** Puts (or updates) AMV's style sheet `key` in a window. */
+/** Puts (or updates) Vitrum's style sheet `key` in a window. */
 export function placeSheet(document: Document, key: string, css: string) {
   const head = document.head ?? document.documentElement;
   let sheet = head.querySelector(`style[${ROOT}="${key}"]`) as HTMLStyleElement | null;
@@ -131,12 +131,12 @@ export function removeSheet(document: Document | null | undefined, key: string) 
   try { document?.querySelectorAll(`style[${ROOT}="${key}"]`).forEach(sheet => sheet.remove()); } catch { /* window gone */ }
 }
 
-/** Everything AMV added to every window goes away (used when the plugin stops). */
+/** Everything Vitrum added to every window goes away (used when the plugin stops). */
 export function removeEverything() {
   for (const document of [mainDocument(), windowDocument(MAIN_MENU), windowDocument(QUICK_ACCESS)]) {
     try {
       document?.querySelectorAll(`[${ROOT}]`).forEach(element => element.remove());
-      // Marks AMV leaves on Steam's own elements.
+      // Marks Vitrum leaves on Steam's own elements.
       for (const mark of MARKS) {
         document?.querySelectorAll(`[${mark}]`).forEach(element => element.removeAttribute(mark));
       }

@@ -42,7 +42,7 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 }
 
 /**
- * Reads the saved settings. At boot Decky's connection to AMV's backend can still be opening, and a call
+ * Reads the saved settings. At boot Decky's connection to Vitrum's backend can still be opening, and a call
  * made then may never answer, so each read has a time limit and is tried again (for up to three minutes)
  * until one answers. A late answer still counts.
  */

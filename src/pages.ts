@@ -20,7 +20,7 @@ const SOFT = "background: rgba(255, 255, 255, .12) !important; box-shadow: inset
 let cached = "";
 
 // Home shows the selected game's logo (or its name when it has none) in one fixed place, centred above
-// the row, drawn by AMV in its own element inside Steam's home section (so it scrolls away with it).
+// the row, drawn by Vitrum in its own element inside Steam's home section (so it scrolls away with it).
 const LOGO_CLASS = "amv-home-logo";
 const LOGO_MS = 200;
 type Overview = { display_name?: string };
@@ -166,7 +166,7 @@ export function pagesCss(): string {
       ${t}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; background: rgba(255, 255, 255, .2) !important;
       border-color: transparent; color: #fff !important; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important; transform: translateY(-5px); }`),
     // Steam follows that tile with its own floating focus ring, drawn outside the row's zoom, so it showed
-    // as a stray line beside the tile. Every game on home has AMV's ring instead.
+    // as a stray line beside the tile. Every game on home has Vitrum's ring instead.
     rule([pick(home, "RecentSection"), pick(focusRing, "FocusRing")], (r, f) => `body:has(${r}) ${f} { display: none !important; }`),
     // Steam's glow under the selected game is clipped by the row and drew a band across the art.
     rule([pick(carousel, "CarouselCapsuleBackgroundGlow")], g => `${g} { display: none !important; }`),
@@ -211,7 +211,7 @@ export function pagesCss(): string {
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "BasicGameCarousel")], (inner, grid) => `${inner} { zoom: .85; }
       ${inner} ${grid} { height: 400px !important; }
       ${inner} .ReactVirtualized__Grid__innerScrollContainer { overflow: visible !important; max-height: none !important; transform: translateY(140px); }`),
-    // Steam's name and play time over the selected game give way to AMV's logo (see useLogos), which
+    // Steam's name and play time over the selected game give way to Vitrum's logo (see useLogos), which
     // stays in one place, centred above the row.
     rule([pick(recent, "RecentGamesInnerContainer"), pick(carousel, "CarouselGameLabelWrapper")], (inner, wrap) =>
       `${inner} ${wrap} { display: none !important; }`),
@@ -323,7 +323,7 @@ const LOGO_VARS = ["--amv-logo", "--amv-logo-size", "--amv-logo-place"];
 const LEAVE_MS = 400;
 
 /**
- * Sizes the logo so its visible part covers LOGO_AREA, centred in AMV's box, which spans the free space
+ * Sizes the logo so its visible part covers LOGO_AREA, centred in Vitrum's box, which spans the free space
  * between the top bar and the row of games (so the logo sits halfway between them).
  */
 function fitLogo(logo: HTMLElement, found: Logo) {

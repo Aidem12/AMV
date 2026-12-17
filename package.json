@@ -1,5 +1,5 @@
 {
-  "name": "amv",
+  "name": "vitrum",
   "version": "0.4.7",
   "description": "A minimal glass look for the Steam Deck interface: top bar, side menus and game pages",
   "type": "module",

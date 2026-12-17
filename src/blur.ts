@@ -1,8 +1,8 @@
 /**
  * Over a game, the STEAM menu's blur is not drawn by Steam's pages: Steam asks the Deck's compositor
  * (gamescope) to blur the game, with `Gamescope.SetBlurParams` over its own service connection, and asks it
- * to stop when the menu closes. Quick Access does not ask; AMV asks the same thing, in the same words, while
- * Quick Access is open over a game, and asks it to stop when Quick Access closes or AMV stops.
+ * to stop when the menu closes. Quick Access does not ask; Vitrum asks the same thing, in the same words, while
+ * Quick Access is open over a game, and asks it to stop when Quick Access closes or Vitrum stops.
  */
 
 const SERVICE = "Gamescope.SetBlurParams#1";
@@ -67,7 +67,7 @@ export function blurRequest(on: boolean) {
   };
 }
 
-// The reply carries nothing AMV reads.
+// The reply carries nothing Vitrum reads.
 class Reply {
   static deserializeBinaryFromReader(message: unknown) { return message; }
   toObject() { return {}; }
@@ -75,7 +75,7 @@ class Reply {
 
 let asked = false;
 
-/** Steam took the blur over (its STEAM menu opened): AMV's request is no longer standing. */
+/** Steam took the blur over (its STEAM menu opened): Vitrum's request is no longer standing. */
 export function forgetGameBlur() { asked = false; }
 
 /** Asks the compositor to blur the game (or to stop); false when it cannot be asked. */
@@ -87,6 +87,6 @@ export function setGameBlur(on: boolean): boolean {
   if (!connection) return false;
   asked = on;
   connection.SendMsg(SERVICE, blurRequest(on), Reply, { ePrivilege: 1, eClientExecutionSite: 1 })
-    .catch(error => console.warn("[AMV] blur request failed", error));
+    .catch(error => console.warn("[Vitrum] blur request failed", error));
   return true;
 }
