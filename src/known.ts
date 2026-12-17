@@ -43,6 +43,10 @@ export const KNOWN: KnownModule[] = [
       ItemIcon: "Ky5f7imkfko-",
       Active: "WgvoAYtkUc0-",
       ActiveDot: "qoFVlqx8dbI-",
+      // Over a game, while the game's card is chosen: the menu shrinks to its icons (and to nothing as
+      // it closes).
+      Narrow: "_1dYGeZbWvl8-",
+      NarrowHidden: "aCx9zzaEOSE-",
     },
   },
   {
@@ -58,6 +62,10 @@ export const KNOWN: KnownModule[] = [
     // Sliders: the bar and the row that holds one, which Decky's table leaves out.
     extends: "gamepadSliderClasses",
     classes: { SliderTrack: "bhfWNpXbH4Q-", SliderControlPanelGroup: "lOrYsgAQ7xY-" },
+  },
+  {
+    // The volume popup, marked Hidden while it is away; the one Steam floats elsewhere is also Floating.
+    classes: { VolumePopin: "WcupY86KdX0-", VolumePopinHidden: "_33cZ0OekOM8-", VolumePopinFloating: "gMjKGIU3OAQ-" },
   },
   {
     // Home: the first screen and the tabs below it.

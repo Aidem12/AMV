@@ -23,19 +23,21 @@ format, family view, a connection warning, voice chat, unread chats, the profile
 round spot just left of AMV's. On home, Up from the games goes to the bar (the song first); Left and Right
 move along every button there, Steam's included, A presses the chosen one and Down or B return to the
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
-show AMV's bar instead of Steam's (without the search, and without the game's icon, which the STEAM menu
-already shows at its top). Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
+show AMV's bar instead of Steam's (without the search), in the same place and size as on home. Each open
+game has its icon in the bar; pressed, it brings that game to the front. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
 open or close their room as they appear or leave, so the others glide over instead of jumping; the clock's
 digits roll like an odometer to each new minute.
-The song shows on the home screen only, and steps aside while a side menu or an options menu is open or
-the volume popup shows.
+The song shows on the home screen only, and steps aside while a side menu or an options menu is open.
+- The volume popup is only its icon and a white line, low in the middle of the screen, without a box.
 
 ### Side menus
 - The STEAM menu and Quick Access become translucent glass, so the game or page behind shows through.
 - The selection works like Apple's focus: the chosen option brightens and swells a little in place with
   a soft spring and its icon glows; nothing slides sideways and there is no box around it.
 - With a game running both side menus are the same height and glass, from the top of the screen to the
-  bottom; the game's
+  bottom, and with the game in front their glass is a little deeper (the same in both), so a bright game
+  does not wash the words out. Choosing something in the game's card shrinks the STEAM menu to a strip of
+  its icons, wide enough for them to sit in its middle; the game's
   own menu (resume, controller, notes, recordings, exit) is a rounded card of the same grey, lined up
   with the STEAM menu. The game's icon there has rounded corners and, when chosen, a ring and soft light
   that follow them.
@@ -53,7 +55,7 @@ the volume popup shows.
 
 ### Home and game pages
 - Game capsules show only their art (no compatibility, update or "new" badges), rounded, with a soft
-  white ring around the selected one, which rises a little. "See more in the library" is a glass card
+  white ring around the selected one, which rises a little (Steam's shine over it keeps the rounding). "See more in the library" is a glass card
   with the same ring.
 - Changing game on home, the old art fades away while the new one fades in from a slight zoom, and the
   logo crossfades while scaling horizontally (the new one settles from slightly wide, the old one narrows); Quick Access settles in as one piece when

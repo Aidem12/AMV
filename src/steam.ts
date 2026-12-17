@@ -73,9 +73,12 @@ export function modules(...keys: string[]): ClassModule[] {
   }
 }
 
-/** One copy of a rule for each module (and nothing when there is none). */
+/**
+ * One copy of a rule for each module (and nothing when there is none). A module AMV completes and Decky's
+ * own table often give the same rule: it is written once.
+ */
 export function rules(list: ClassModule[], rule: (classes: ClassModule) => string): string {
-  return list.map(rule).join("\n");
+  return [...new Set(list.map(rule))].join("\n");
 }
 
 /**

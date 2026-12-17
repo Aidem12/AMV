@@ -4,7 +4,7 @@ import { useEntries } from "./entries";
 import { useMainPlugins } from "./mainplugins";
 import { usePluginTabs } from "./quicktabs";
 import { safety } from "./safety";
-import { MAIN_MENU, QUICK_ACCESS, mainDocument, modules, placeSheet, removeSheet, rules, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, mainDocument, modules, pick, placeSheet, removeSheet, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
 
 // Glass for the STEAM menu (left) and the Quick Access menu (right): Steam's solid dark panels become
@@ -17,11 +17,15 @@ import { useSettings } from "./settings";
 const KEY = "menus";
 const CHECK_MS = 2000;
 // Over Steam's own pages the menus are very clear (Steam already blurs and darkens the page behind them).
-// Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
-// so with a game running the glass is deeper.
 const GLASS = "background-color: rgba(24, 26, 30, .5) !important;";
-// Quick Access's glass, the same at home and over a game.
+// Quick Access's glass over Steam's pages.
 const QUICK_GLASS = "background: rgba(26, 28, 32, .66) !important;";
+// With the game in front both side menus share one glass, a little deeper than the STEAM menu's at home so
+// a white page behind does not wash the words out. (Quick Access's home glass, over a game, read as solid
+// black: looked at side by side on a Steam Deck, the two menus match at the same tint.)
+const GAME_TINT = "rgba(24, 26, 30, .58)";
+// The clear border around the menu cards.
+const CARD_GAP = 8;
 // Steam's bar is drawn in the STEAM menu's window over a game: the game's panel starts below it.
 const BAR_HEIGHT = 40;
 const RUNNING = "data-amv-running";
@@ -66,6 +70,17 @@ ${row} .${c.ItemIcon} { filter: none !important; transform: none !important; }
 ${row}.gpfocus .${c.RunningAppIcon} { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .85), 0 0 14px rgba(255, 255, 255, .35) !important; }`;
 }
 
+/**
+ * Over a game, choosing something in the game's card shrinks the STEAM menu to a strip of icons. Steam's
+ * strip was 44px, which inside the card's border left the icons touching its edges: it is wider, the
+ * icons sit in its middle, and it narrows with the same glide as the menus.
+ */
+function narrowCss(c: Record<string, string>): string {
+  const strip = `.${c.Menu}.${c.Narrow}:not(.${c.Collapsed}):not(.${c.NarrowHidden})`;
+  return `${strip} { width: 72px !important; transition: width .35s ${GLIDE} !important; }
+${strip} > * { transform: translateX(2px) !important; }`;
+}
+
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
 .${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
@@ -82,6 +97,8 @@ ${c.Open ? `.${c.Menu}.${c.Open} { animation: amv-menu-in .55s ${GLIDE} backward
 ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 .${c.Menu}.${c.Collapsed} .${c.Item} { padding-left: 29px !important; }
 body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
+${c.Narrow && c.Collapsed && c.NarrowHidden ? narrowCss(c) : ""}
+body[${IN_GAME}] .${c.Menu}${c.ScrollMask ? `, body[${IN_GAME}] .${c.ScrollMask}` : ""} { background-color: ${GAME_TINT} !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
 ${c.ScrollMask ? `.${c.ScrollMask} { ${GLASS} background-image: none !important; ${CARD} overflow: hidden !important;
@@ -114,6 +131,21 @@ function quickFieldsCss(menu: string): string {
 `);
 }
 
+/**
+ * Quick Access is a window as wide as the screen, of which Steam shows the first 348px at the screen's right
+ * edge. Over a game that window also holds Steam's bar, above the panel (at home the bar is the main
+ * window's and this place is empty). Inside the card's clear border the bar sat 8px lower and further right
+ * than at home: it goes to the window's top and the screen's edge, where it is at home, and only the panel
+ * below it is the glass card, starting where it starts at home.
+ */
+function gameQuickCss(c: Record<string, string>): string {
+  const bar = `.${c.QuickAccessMenu} > .${c.HeaderContainer}:not(:empty)`;
+  return `.${c.QuickAccessMenu}:has(> .${c.HeaderContainer}:not(:empty)) { background: transparent !important; box-shadow: none !important; }
+${bar} { margin: -${CARD_GAP}px 0 ${CARD_GAP}px -${CARD_GAP}px !important; }
+${bar} + * { background: ${GAME_TINT} !important; border-radius: 24px !important; box-shadow: inset 0 0 0 1px ${LINE} !important;
+  overflow: hidden !important; }`;
+}
+
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
 .${c.QuickAccessMenu} { ${QUICK_GLASS} ${CARD} overflow: hidden !important; ${SHADOW} }
@@ -122,9 +154,7 @@ export function quickAccessCss(): string {
 .${c.QuickAccessMenu} .${c.Title} .${c.Title} { background: none !important; box-shadow: none !important; border: none !important;
   border-radius: 0 !important; padding: 0 !important; }
 ${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .55s ${GLIDE} backwards; }` : ""}
-${c.HeaderContainer ? `.${c.QuickAccessMenu}:has(> .${c.HeaderContainer}:not(:empty)) { background: transparent !important; box-shadow: none !important; }
-.${c.QuickAccessMenu} > .${c.HeaderContainer}:not(:empty) + * { ${QUICK_GLASS} border-radius: 24px !important;
-  box-shadow: inset 0 0 0 1px ${LINE} !important; overflow: hidden !important; }` : ""}
+${c.HeaderContainer ? gameQuickCss(c) : ""}
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
 .${c.Tab} { color: rgba(255, 255, 255, .55) !important; ${MOVE} }
@@ -229,6 +259,24 @@ function gameBackdropCss(): string {
   background-color: rgba(0, 0, 0, .4) !important; }`);
 }
 
+/**
+ * Steam's volume popup: no box, only its icon and a white line, low in the middle of the screen, where it
+ * rises in and sinks away. A soft shadow keeps both readable over a white page. (The popup Steam floats in
+ * other places, marked Floating, keeps its look.)
+ */
+function volumeCss(): string {
+  const track = pick(modules("SliderTrack", "SliderControlPanelGroup"), "SliderTrack");
+  return rules(modules("VolumePopin", "VolumePopinHidden", "VolumePopinFloating"), v => {
+    const popin = `.${v.VolumePopin}:not(.${v.VolumePopinFloating})`;
+    return `${popin} { top: auto !important; bottom: 26px !important; left: calc(50% - 134px) !important;
+  background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .7)); transition: transform .4s ${GLIDE}, opacity .3s ease !important; }
+${popin}.${v.VolumePopinHidden} { transform: translateY(28px) !important; opacity: 0 !important; }
+${popin} svg { color: #fff !important; fill: #fff; }
+${track ? `${popin} ${track} { --left-track-color: #fff; background-color: rgba(255, 255, 255, .3) !important; height: 4px !important; }` : ""}`;
+  });
+}
+
 function gameInFront(): boolean {
   try {
     const store = Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { m_history?: { location?: { pathname?: string } } } } };
@@ -257,7 +305,7 @@ export function useMenus(on: boolean) {
     const places: Array<[() => Document | null, () => string]> = [
       [() => windowDocument(MAIN_MENU), () => mainMenuCss() + footerCss()],
       [() => windowDocument(QUICK_ACCESS), () => quickAccessCss() + footerCss()],
-      [mainDocument, () => contextMenuCss() + placeholderCss() + gameBackdropCss()],
+      [mainDocument, () => contextMenuCss() + placeholderCss() + gameBackdropCss() + volumeCss()],
     ];
     const touched = new Set<Document>();
     const check = () => {

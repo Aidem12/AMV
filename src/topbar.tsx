@@ -40,22 +40,46 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     widthWatchers.set(document, () => {
       try { if (last) placeSheet(document, HIDE_KEY, room()); } catch { /* the next look puts it right */ }
     });
+    // While Steam's bar is not there (over a game, until a side menu opens) the window is watched, so AMV's
+    // items take their place the moment it appears. The rule that hides Steam's own items stays in place
+    // all along: it only matches Steam's bar, and Steam's battery no longer shows for a moment first.
+    let observer: MutationObserver | null = null;
+    let frame = 0;
+    const view = document.defaultView;
+    const watch = (on: boolean) => {
+      if (on && !observer && document.body && view && typeof view.MutationObserver === "function") {
+        observer = new view.MutationObserver(() => {
+          if (!frame) frame = view.requestAnimationFrame(() => { frame = 0; look(); });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      } else if (!on && observer) {
+        observer.disconnect();
+        observer = null;
+      }
+    };
     const look = () => {
       try {
         const css = room();
-        const found = css ? findPlace(document, choice) : null;
-        if (!found) {
+        if (!css) {
           removeSheet(document, HIDE_KEY);
+          watch(false);
           if (last) { last = ""; setPlace(null); }
           return;
         }
         placeSheet(document, HIDE_KEY, css);
+        const found = findPlace(document, choice);
+        watch(!found);
+        if (!found) {
+          if (last) { last = ""; setPlace(null); }
+          return;
+        }
         const width = document.defaultView?.innerWidth ?? 1280;
         const contrast = autoContrast ? brightnessAt(document, width - found.right - 60, found.top + found.height + 14) : null;
         const next = { ...found, contrast };
         const key = JSON.stringify(next);
         if (key !== last) { last = key; setPlace(next); }
       } catch (error) {
+        watch(false);
         removeSheet(document, HIDE_KEY);
         setPlace(null);
         safety.failed("topbar", error);
@@ -65,6 +89,8 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     const timer = setInterval(look, LOOK_MS);
     return () => {
       clearInterval(timer);
+      watch(false);
+      if (frame) view?.cancelAnimationFrame(frame);
       widthWatchers.delete(document);
       removeSheet(document, HIDE_KEY);
     };
@@ -322,8 +348,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
       <Slot show={!!download}>
         {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
       </Slot>
-      {/* The side menus already show the open game at their top: their bar leaves it out. */}
-      <GameIcons apps={running} show={main && top.game} />
+      <GameIcons apps={running} show={top.game} />
       <Slot show={unseen > 0}>
         <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
           onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>

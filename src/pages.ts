@@ -146,9 +146,12 @@ export function pagesCss(): string {
 
     // The art is also clipped to the rounded shape (clip-path), not only by the rounded corners: while a capsule
     // lifts and grows, Chromium draws it on a layer of its own and the plain rounding no longer cuts its corners.
+    // The chosen capsule also gets Steam's shine, a square layer over the art whose corners stuck out of the
+    // ring: it takes the capsule's rounding.
     rule([box], b => `${b} { border-radius: 14px !important; transition: transform .35s ${EASE}, box-shadow .35s ease, outline-color .2s ease; }
       ${b} img { border-radius: 14px !important; }
       ${b} > *, ${b} img { clip-path: inset(0 round 14px); }
+      ${b}::before, ${b}::after { border-radius: 14px !important; }
       ${b}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important;
         transform: translateY(-5px); }`),
     rule([box, pick(art, "Container")], (b, c) => `${b} ${c} { border-radius: 14px !important; overflow: hidden; }`),

@@ -90,23 +90,19 @@ ${item}.amv-nav-focus svg, ${item}.gpfocus svg { filter: drop-shadow(0 0 6px rgb
 
 /**
  * The song chip belongs to the home screen, and only while nothing else needs that corner: it steps aside
- * while a side menu is open (Steam marks its blurred backdrop visible) and
- * while the volume popup shows (it opens right there) and while an options menu or a confirmation window
- * is open (a game's options, power, restart…). Elsewhere it stays out of the way.
+ * while a side menu is open (Steam marks its blurred backdrop visible) and while an options menu or a
+ * confirmation window is open (a game's options, power, restart…). Elsewhere it stays out of the way. (The
+ * volume popup used to open in that corner; AMV shows it low in the middle of the screen.)
  */
 export function chipYieldCss(): string {
   const away = "opacity: 0; transform: translateY(-10px) scale(.96); pointer-events: none;";
   const glass = modules("BackgroundGlass", "Visible");
   const backdrop = pick(glass, "BackgroundGlass");
   const shown = pick(glass, "Visible");
-  const volume = modules("VolumePopin", "VolumePopinHidden");
-  const popin = pick(volume, "VolumePopin");
-  const hiddenPopin = pick(volume, "VolumePopinHidden");
   const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
   const options = pick(modules("BasicContextMenuModal", "contextMenuItem"), "BasicContextMenuModal");
   const when = [
     backdrop && shown && `body:has(${backdrop}${shown})`,
-    popin && hiddenPopin && `body:has(${popin}:not(${hiddenPopin}))`,
     home && `body:not(:has(${home}))`,
     options && `body:has(${options})`,
     "body:has(.ModalOverlayContent.active)",
