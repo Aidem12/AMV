@@ -6,7 +6,18 @@ export const DEFAULTS: Settings = {
   safe_mode: true,
   auto_contrast: true,
   battery_percent: true,
-  top: { clock: true, battery: true, wifi: true, waves: true, avatar: false },
+  battery_inside: false,
+  menus: true,
+  pages: true,
+  quick_start: false,
+  quiet_friends: true,
+  hide_main: [],
+  hide_quick: [],
+  quick_plugins: [],
+  main_plugins: [],
+  order_main: [],
+  order_quick: [],
+  top: { clock: true, date: true, battery: true, wifi: true, waves: true, game: true, avatar: false },
 };
 
 let current: Settings = DEFAULTS;
@@ -21,12 +32,35 @@ function publish(next: Settings) {
 
 export function settings(): Settings { return current; }
 
+const LOAD_TRIES = 90;
+const LOAD_WAIT_MS = 2000;
+const LOAD_LIMIT_MS = 4000;
+let loaded = false;
+
+function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([promise, new Promise<null>(resolve => setTimeout(() => resolve(null), ms))]);
+}
+
+/**
+ * Reads the saved settings. At boot Decky's connection to Vitrum's backend can still be opening, and a call
+ * made then may never answer, so each read has a time limit and is tried again (for up to three minutes)
+ * until one answers. A late answer still counts.
+ */
 export async function loadSettings() {
-  try {
-    const value = await getSettings();
-    if (value) publish(value);
-  } catch {
-    // The defaults stay; the next change tries to save again.
+  for (let attempt = 0; attempt < LOAD_TRIES && !loaded; attempt++) {
+    try {
+      const value = await within(getSettings().then(answer => {
+        if (answer && !loaded) {
+          loaded = true;
+          publish(answer);
+        }
+        return answer;
+      }), LOAD_LIMIT_MS);
+      if (value || loaded) return;
+    } catch {
+      // Not ready yet.
+    }
+    await new Promise(resolve => setTimeout(resolve, LOAD_WAIT_MS));
   }
 }
 
@@ -35,7 +69,10 @@ export async function updateSettings(changes: SettingsChanges) {
   publish({ ...current, ...changes, top: { ...current.top, ...(changes.top ?? {}) } });
   try {
     const saved = await setSettings(changes);
-    if (saved) publish(saved);
+    if (saved) {
+      loaded = true;
+      publish(saved);
+    }
   } catch {
     // Kept for this session.
   }
