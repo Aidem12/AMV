@@ -1,6 +1,6 @@
 {
   "name": "amv",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "A minimal glass look for the Steam Deck interface: top bar, side menus and game pages",
   "type": "module",
   "scripts": {

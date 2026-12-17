@@ -27,25 +27,33 @@ export const BAR_EDGE = 16;
  * The rule that hides the Steam items AMV replaces and keeps `room` pixels for AMV's items at the end of
  * the bar (empty when Steam's header is not recognised).
  */
-export function headerCss(top: TopChoice, room: number, side = false): string {
+export function headerCss(top: TopChoice, room: number): string {
   return rules(headers(), classes => {
     const list = replaced(classes, top);
     if (!list.length) return "";
     return `${list.join(",\n")} { display: none !important; }
 .${classes.Header}::after { content: ""; flex: none; width: ${Math.max(0, Math.round(room + BAR_GAP + BAR_EDGE))}px; }
-${searchCss(classes, side)}`;
+${searchCss(classes)}`;
   });
 }
 
+/** Set on Steam's main window while the library is open: the only place the game search shows. */
+export const LIBRARY = "data-amv-library";
+
+/** The library: its own page and its tabs and collections (not home, a game's page or Downloads). */
+export function isLibrary(path: string): boolean {
+  return path === "/library" || /^\/library\/(tab|collection|collections)(\/|$)/.test(path);
+}
+
 /**
- * On home and in the side menus' bars the game search is left out (the library and other pages keep it). Steam's bell and
+ * The game search shows only in the library: everywhere else (home, the side menus' bars, a plugin's
+ * page, Decky's settings, over a game) it is left out. Steam's bell and
  * download icon are left out everywhere: AMV draws its own, the bell only while there are notifications
  * not yet seen and the game being downloaded with its progress. The band Steam lays behind the bar while
  * a menu is open or the bar is chosen stays clear.
  */
-function searchCss(classes: ClassModule, side: boolean): string {
+function searchCss(classes: ClassModule): string {
   const search = pick(modules("SearchAndTitleContainer", "SearchBox"), "SearchAndTitleContainer");
-  const home = pick(modules("RecentSection", "TabbedContent"), "RecentSection");
   const download = classes.HeaderDownloadContainer
     ? `.${classes.Header} .${classes.HeaderItem}:has(.${classes.HeaderDownloadContainer}), .${classes.Header} .${classes.HeaderDownloadContainer}`
     : "";
@@ -54,11 +62,7 @@ function searchCss(classes: ClassModule, side: boolean): string {
     : "";
   const band = classes.OverrideHeaderBackground ? `.${classes.Header}.${classes.OverrideHeaderBackground}` : `.${classes.Header}`;
   return [
-    search && home && `body:has(${home}) .${classes.Header} ${search} { display: none !important; }`,
-    // Over a game the side menus draw their own bar, where the search has nothing to do.
-    search && side && `.${classes.Header} ${search} { display: none !important; }`,
-    // With the game in front Steam draws its bar (with the search) in the main window, under the side menus.
-    search && `body[data-amv-ingame] .${classes.Header} ${search} { display: none !important; }`,
+    search && `body:not([${LIBRARY}]) .${classes.Header} ${search} { display: none !important; }`,
     search && `.${classes.Header} ${search} { max-width: min(340px, 40vw) !important; margin-right: auto !important; }`,
     steamItemsCss(classes),
     bell && `${bell} { display: none !important; }`,

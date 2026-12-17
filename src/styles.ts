@@ -12,6 +12,7 @@ export const CSS = `
 .amv-item { display: flex; align-items: center; gap: 8px; animation: amv-item-in .4s cubic-bezier(.2, .8, .2, 1) both; }
 .amv-clock { letter-spacing: .2px; gap: 7px; }
 .amv-slot { display: flex; flex: none; align-items: center; justify-content: center; }
+.amv-bar > .amv-item { flex: none; white-space: nowrap; }
 .amv-leaving { pointer-events: none; }
 .amv-leaving * { pointer-events: none !important; }
 .amv-date { color: rgba(255, 255, 255, .62); font-weight: 500; }

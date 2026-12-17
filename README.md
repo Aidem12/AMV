@@ -14,7 +14,7 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.
 
-On home the game search is left out; the library keeps it, a third shorter. Steam's band behind the bar
+The game search shows only in the library, a third shorter; every other page and menu leaves it out. Steam's band behind the bar
 stays clear. The bar shows, in one type and on one line: the game being downloaded (its icon in a ring that
 fills with the progress; pressed, it opens Downloads), the open game's icon, a bell only while there are
 notifications not yet seen, Wi-Fi (opens the Internet settings), battery (shows the time left), and the
@@ -23,8 +23,9 @@ format, family view, a connection warning, voice chat, unread chats, the profile
 round spot just left of AMV's. On home, Up from the games goes to the bar (the song first); Left and Right
 move along every button there, Steam's included, A presses the chosen one and Down or B return to the
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
-show AMV's bar instead of Steam's (without the search), in the same place and size as on home. Each open
-game has its icon in the bar; pressed, it brings that game to the front. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
+show AMV's bar instead of Steam's, in the same place and size as on home. Each open game has its icon in
+the bar; pressed, it brings that game to the front (Quick Access over a game shows only 348px of its bar,
+so there the games' icons are left out). The bar's buttons answer to touch while the STEAM menu is open too. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
 open or close their room as they appear or leave, so the others glide over instead of jumping; the clock's
 digits roll like an odometer to each new minute.
 The song shows on the home screen only, and steps aside while a side menu or an options menu is open.

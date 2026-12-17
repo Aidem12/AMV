@@ -1,9 +1,9 @@
 import { Navigation, QuickAccessTab, Router } from "@decky/ui";
 import { CSSProperties, Component, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NAV_ATTRIBUTE, useBarNav } from "./barnav";
+import { NAV_ATTRIBUTE, buttons, useBarNav } from "./barnav";
 import { createPortal } from "react-dom";
 import { brightnessAt, shadeFor } from "./contrast";
-import { Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
+import { LIBRARY, Place, TopChoice, chipYieldCss, findPlace, headerCss, isLibrary } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { Odometer } from "./odometer";
@@ -30,13 +30,13 @@ function setBarWidth(document: Document, width: number) {
 }
 
 /** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
-function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean, side: boolean): Spot | null {
+function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean): Spot | null {
   const [place, setPlace] = useState<Spot | null>(null);
   const { clock, battery, wifi, avatar } = top;
   useEffect(() => {
     const choice = { clock, battery, wifi, avatar };
     let last = "";
-    const room = () => headerCss(choice, barWidths.get(document) ?? 0, side);
+    const room = () => headerCss(choice, barWidths.get(document) ?? 0);
     widthWatchers.set(document, () => {
       try { if (last) placeSheet(document, HIDE_KEY, room()); } catch { /* the next look puts it right */ }
     });
@@ -94,7 +94,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
       widthWatchers.delete(document);
       removeSheet(document, HIDE_KEY);
     };
-  }, [document, clock, battery, wifi, avatar, autoContrast, side]);
+  }, [document, clock, battery, wifi, avatar, autoContrast]);
   return place;
 }
 
@@ -298,9 +298,9 @@ function Slot({ show, children }: { show: boolean; children: ReactNode }) {
   return <span ref={element} className={`amv-slot ${show ? "" : "amv-leaving"}`}>{shown.current}</span>;
 }
 
-function Bar({ document, main }: { document: Document; main: boolean }) {
+function Bar({ document, main, games }: { document: Document; main: boolean; games: boolean }) {
   const settings = useSettings();
-  const place = useStatusPlace(document, settings.top, settings.auto_contrast, !main);
+  const place = useStatusPlace(document, settings.top, settings.auto_contrast);
   const battery = useBattery();
   const online = useOnline();
   const now = useClock();
@@ -348,7 +348,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
       <Slot show={!!download}>
         {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
       </Slot>
-      <GameIcons apps={running} show={top.game} />
+      <GameIcons apps={running} show={games && top.game} />
       <Slot show={unseen > 0}>
         <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
           onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>
@@ -384,6 +384,75 @@ class Guard extends Component<{ document: Document; children: ReactNode }, { bro
 }
 
 const WINDOWS_MS = 2000;
+const RELAY_MS = 500;
+
+/**
+ * The STEAM menu's window covers the whole screen, Steam's bar included, so a touch on the bar's buttons
+ * (drawn in the main window, under the menu) reached the menu instead. Over the bar's buttons the menu's
+ * window gets a clear strip that hands each touch to the button under it in the main window (both windows
+ * cover the screen from the same corner). Elsewhere the menu takes touches as before.
+ */
+function Relay({ from, into }: { from: Document; into: Document }) {
+  const [span, setSpan] = useState<{ left: number; bottom: number } | null>(null);
+  useEffect(() => {
+    let last = "";
+    const look = () => {
+      try {
+        const rects = into.visibilityState === "visible" ? buttons(from).map(button => button.getBoundingClientRect()) : [];
+        const next = rects.length
+          ? { left: Math.max(0, Math.floor(Math.min(...rects.map(rect => rect.left))) - 6), bottom: Math.ceil(Math.max(...rects.map(rect => rect.bottom))) + 4 }
+          : null;
+        const key = JSON.stringify(next);
+        if (key !== last) { last = key; setSpan(next); }
+      } catch { /* a window closed meanwhile */ }
+    };
+    look();
+    const timer = setInterval(look, RELAY_MS);
+    into.addEventListener("visibilitychange", look);
+    return () => {
+      clearInterval(timer);
+      into.removeEventListener("visibilitychange", look);
+    };
+  }, [from, into]);
+  if (!span) return null;
+  const press = (event: { clientX: number; clientY: number; preventDefault(): void; stopPropagation(): void }) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const hit = buttons(from).find(button => {
+      const rect = button.getBoundingClientRect();
+      return event.clientX >= rect.left - 4 && event.clientX <= rect.right + 4 && event.clientY >= rect.top - 6 && event.clientY <= rect.bottom + 6;
+    });
+    hit?.click();
+  };
+  const hold = (event: { stopPropagation(): void }) => event.stopPropagation();
+  return <div className="amv-relay" style={{ position: "fixed", top: 0, left: span.left, right: 0, height: span.bottom, zIndex: 2147483647 }}
+    onClick={press} onPointerDown={hold} onMouseDown={hold} />;
+}
+
+/** Marks Steam's main window while the library is open, the moment the page changes. */
+function useLibraryMark(main: Document | null, on: boolean) {
+  useEffect(() => {
+    if (!main || !on) return;
+    const history = (Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { m_history?: {
+      location?: { pathname?: string }; listen?(listener: () => void): () => void } } } })
+      .WindowStore?.GamepadUIMainWindowInstance?.m_history;
+    const mark = () => {
+      try {
+        if (isLibrary(history?.location?.pathname ?? "")) main.body?.setAttribute(LIBRARY, "");
+        else main.body?.removeAttribute(LIBRARY);
+      } catch { /* window gone */ }
+    };
+    mark();
+    let stop: (() => void) | undefined;
+    try { stop = history?.listen?.(mark); } catch { /* an older Steam: the timer below is enough */ }
+    const timer = setInterval(mark, WINDOWS_MS);
+    return () => {
+      clearInterval(timer);
+      try { stop?.(); } catch { /* already gone */ }
+      try { main.body?.removeAttribute(LIBRARY); } catch { /* window gone */ }
+    };
+  }, [main, on]);
+}
 
 /**
  * Always mounted (a Decky global component). The bar lives in Steam's main window, and also in the STEAM
@@ -405,15 +474,18 @@ export function TopBar() {
     return () => clearInterval(timer);
   }, []);
   useBarNav(!!main && settings.enabled && !off);
+  useLibraryMark(main, settings.enabled && !off);
   if (!settings.enabled || off) return null;
+  // Over a game Quick Access's bar has only the 348px Steam shows of its window: the open games' icons are
+  // left out there, so the rest keeps the spacing it has on home instead of being squeezed and cut.
   return <>
-    {main && <BarHost document={main} main={true} />}
-    {menu && menu !== main && <BarHost document={menu} main={false} />}
-    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} />}
+    {main && <BarHost document={main} main={true} games={true} />}
+    {menu && menu !== main && <BarHost document={menu} main={false} games={true} relay={main} />}
+    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} games={false} />}
   </>;
 }
 
-function BarHost({ document, main }: { document: Document; main: boolean }) {
+function BarHost({ document, main, games, relay }: { document: Document; main: boolean; games: boolean; relay?: Document | null }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!document?.body) return;
@@ -430,5 +502,8 @@ function BarHost({ document, main }: { document: Document; main: boolean }) {
     };
   }, [document]);
   if (!host) return null;
-  return createPortal(<Guard document={document}><Bar document={document} main={main} /></Guard>, host);
+  return createPortal(<Guard document={document}>
+    <Bar document={document} main={main} games={games} />
+    {relay && <Relay from={relay} into={document} />}
+  </Guard>, host);
 }

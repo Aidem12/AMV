@@ -53,7 +53,7 @@ function inside(target: EventTarget | null, selector: string | null): boolean {
 }
 
 /** The bar's buttons that can be seen now, AMV's and Steam's own, left to right. */
-function buttons(document: Document): HTMLElement[] {
+export function buttons(document: Document): HTMLElement[] {
   const steam = places().steam;
   return [...document.querySelectorAll<HTMLElement>(`[${NAV_ATTRIBUTE}]${steam ? `, ${steam}` : ""}`)]
     .filter(element => {
