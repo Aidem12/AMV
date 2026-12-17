@@ -24,6 +24,12 @@ const ANCHOR = "power";
 let wanted: string[] = [];
 let order: string[] = [];
 let wrapped: { runtime: Runtime; original: Jsx; wrapper: Jsx } | null = null;
+// AMV's pieces can run in more than one window at once: the helper is given back only when the last one
+// stops, and taken again if it was given back while one still needs it.
+let users = 0;
+let rewraps = 0;
+const CHECK_MS = 2000;
+const MAX_REWRAPS = 20;
 
 function loader(): Loader | undefined {
   return (globalThis as unknown as { DeckyPluginLoader?: Loader }).DeckyPluginLoader;
@@ -74,7 +80,13 @@ function entryId(element: Element): string | null {
 }
 
 function wrap(): boolean {
-  if (wrapped) return true;
+  if (wrapped && wrapped.runtime === runtime() && wrapped.runtime.jsxs === wrapped.wrapper) return true;
+  if (wrapped) {
+    // Someone put another helper in its place: AMV's old one, if still called, only passes through.
+    if (rewraps >= MAX_REWRAPS) return true;
+    rewraps++;
+    wrapped = null;
+  }
   const shared = runtime();
   if (!shared || typeof shared.jsxs !== "function" || typeof shared.jsx !== "function") return false;
   const original = shared.jsxs;
@@ -96,6 +108,8 @@ function wrap(): boolean {
 
 /** Gives Steam its JSX helper back (or, if another plugin wrapped it after AMV, just stops adding). */
 export function releaseMainPlugins() {
+  users = 0;
+  rewraps = 0;
   wanted = [];
   order = [];
   if (!wrapped) return;
@@ -114,11 +128,20 @@ export function useMainPlugins(on: boolean, names: string[], sequence: string[])
     if (!on || (!list && !ordered)) return;
     wanted = list ? list.split("\n") : [];
     order = ordered ? ordered.split("\n") : [];
-    try {
-      wrap();
-    } catch (error) {
-      safety.failed("menus", error);
-    }
-    return () => releaseMainPlugins();
+    users++;
+    const keep = () => {
+      try {
+        wrap();
+      } catch (error) {
+        safety.failed("menus", error);
+      }
+    };
+    keep();
+    const timer = setInterval(keep, CHECK_MS);
+    return () => {
+      clearInterval(timer);
+      users = Math.max(0, users - 1);
+      if (!users) releaseMainPlugins();
+    };
   }, [on, list, ordered]);
 }

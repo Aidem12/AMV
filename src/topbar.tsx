@@ -341,15 +341,19 @@ function pressSteam(document: Document, name: string): boolean {
   return false;
 }
 
+// The last picture seen: over a game, while Quick Access is open, Steam takes its bar (and the picture in
+// it) away, but AMV's bar is still drawn.
+let lastAvatar = "";
+
 /** The profile picture in Steam's (hidden) bar: the picture alone, without the frame around it. */
 function readAvatar(document: Document): string {
   try {
     for (const classes of modules("Header", "CurrentUserAvatar")) {
       const picture = document.querySelector(`.${classes.Header} .${classes.CurrentUserAvatar} img.avatar`) as HTMLImageElement | null;
-      if (picture?.src) return picture.src;
+      if (picture?.src) return (lastAvatar = picture.src);
     }
   } catch { /* Steam changed */ }
-  return "";
+  return lastAvatar;
 }
 
 function openDownloads(document: Document) {
