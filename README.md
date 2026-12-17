@@ -9,7 +9,10 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 - Transparent top bar with the clock, the battery (it changes while charging, pulses below 15 %, and a tap
   shows the time left) and Wi-Fi (it disappears with no connection).
 - The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause (on home only, not over a game).
-- The profile picture is hidden (it can be shown again).
+- The profile picture is hidden; shown again, it is a small round picture at the end of the bar, next to
+  the clock, without the frame chosen for it on Steam.
+- "Hide friends playing" (on by default): no notice when a friend starts a game, and no friend's picture
+  on a game's cover.
 - Automatic contrast: over a bright picture or page the bar's ink turns near-black, over a dark one white.
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
   Steam's own interface comes back. "Try again" in the panel turns it back on.

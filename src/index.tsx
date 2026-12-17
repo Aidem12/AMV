@@ -164,6 +164,10 @@ function Panel() {
         <ToggleField label={t.quickStart} checked={settings.quick_start}
           onChange={quick_start => void updateSettings({ quick_start })} />
       </PanelSectionRow>
+      <PanelSectionRow>
+        <ToggleField label={t.quietFriends} checked={settings.quiet_friends}
+          onChange={quiet_friends => void updateSettings({ quiet_friends })} />
+      </PanelSectionRow>
     </PanelSection>}
     {settings.enabled && <MenuEntries />}
     {settings.enabled && <PanelSection title={t.topBar}>

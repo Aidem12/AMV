@@ -109,6 +109,9 @@ ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
 ${c.Narrow && c.Collapsed && c.NarrowHidden ? narrowCss(c) : ""}
 body[${IN_GAME}] .${c.Menu}${c.ScrollMask ? `, body[${IN_GAME}] .${c.ScrollMask}` : ""} { background-color: ${GAME_TINT} !important; }
+/* Over a game the menu's window is see-through, and there a wide white glow shows as a dark ring cut at the
+   icon's edges: the chosen icon gets only a small, faint one. */
+body[${IN_GAME}] .${c.Item}.gpfocus .${c.ItemIcon} { filter: drop-shadow(0 0 3px rgba(255, 255, 255, .35)) !important; }
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; box-shadow: none !important; background: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
 ${c.ScrollMask ? `.${c.ScrollMask} { ${GLASS} background-image: none !important; ${CARD} overflow: hidden !important;

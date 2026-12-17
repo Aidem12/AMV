@@ -15,7 +15,8 @@ function replaced(classes: ClassModule, top: TopChoice): string[] {
   if (top.clock) list.push(inHeader("Clock"));
   if (top.battery) list.push(inHeader("BatteryIcon"));
   if (top.wifi && classes.WirelessIcon) list.push(inHeader("WirelessIcon"));
-  if (!top.avatar && classes.CurrentUserAvatar) list.push(`${inHeader("HeaderItem")}:has(.${classes.CurrentUserAvatar})`);
+  // Steam's picture (and the frame chosen for it on Steam) always leaves; AMV draws the picture itself.
+  if (classes.CurrentUserAvatar) list.push(`${inHeader("HeaderItem")}:has(.${classes.CurrentUserAvatar})`);
   return list;
 }
 

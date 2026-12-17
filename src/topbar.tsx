@@ -341,6 +341,17 @@ function pressSteam(document: Document, name: string): boolean {
   return false;
 }
 
+/** The profile picture in Steam's (hidden) bar: the picture alone, without the frame around it. */
+function readAvatar(document: Document): string {
+  try {
+    for (const classes of modules("Header", "CurrentUserAvatar")) {
+      const picture = document.querySelector(`.${classes.Header} .${classes.CurrentUserAvatar} img.avatar`) as HTMLImageElement | null;
+      if (picture?.src) return picture.src;
+    }
+  } catch { /* Steam changed */ }
+  return "";
+}
+
 function openDownloads(document: Document) {
   if (pressSteam(document, "HeaderDownloadContainer")) return;
   try { Navigation.Navigate("/library/downloads"); } catch { /* Steam without it */ }
@@ -421,13 +432,14 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
   const running = useWatch(settings.enabled && settings.top.game, readRunningApps, [] as Running[]);
   const download = useWatch(settings.enabled, readDownload, null);
   const unseen = useWatch(settings.enabled, readUnseen, 0);
+  const avatar = useWatch(settings.enabled && settings.top.avatar, () => readAvatar(document), "");
   const [showRemaining, setShowRemaining] = useState(false);
   const remainingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const bar = useRef<HTMLDivElement | null>(null);
   const ink = useRef<Ink>("light");
   const [tight, setTight] = useState(0);
   // Whatever changes the bar's items starts again from the normal spacing.
-  const fitKey = [running.length, !!download, unseen > 0, online, place?.right, settings.top.date, settings.battery_percent].join();
+  const fitKey = [running.length, !!download, unseen > 0, online, place?.right, settings.top.date, settings.battery_percent, !!avatar].join();
   useLayoutEffect(() => setTight(0), [fitKey]);
   useEffect(() => {
     const fit = () => {
@@ -503,6 +515,10 @@ function Bar({ document, main, quick }: { document: Document; main: boolean; qui
         {top.date && <span className="amv-date">{formatDate(now)}</span>}
         {top.clock && <Odometer text={formatClock(now)} />}
       </span>}
+      <Slot show={top.avatar && !!avatar}>
+        <button className="amv-item amv-press amv-avatar" {...{ [NAV_ATTRIBUTE]: "" }}
+          onClick={() => pressSteam(document, "CurrentUserAvatar")} aria-label="Profile"><img src={avatar} alt="" /></button>
+      </Slot>
     </div>
   </>;
 }

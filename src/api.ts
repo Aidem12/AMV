@@ -11,6 +11,7 @@ export type Settings = {
   menus: boolean;
   pages: boolean;
   quick_start: boolean;
+  quiet_friends: boolean;
   hide_main: string[];
   hide_quick: string[];
   quick_plugins: string[];

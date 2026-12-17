@@ -1,4 +1,5 @@
 import { useQuickStart } from "./quickstart";
+import { useQuietFriends } from "./friends";
 import { useEffect } from "react";
 import { safety } from "./safety";
 import { useSettings } from "./settings";
@@ -393,5 +394,6 @@ export function Pages() {
   usePages(settings.enabled && settings.pages && !off);
   useLogos(settings.enabled && settings.pages && !off);
   useQuickStart(settings.enabled && settings.quick_start && !off);
+  useQuietFriends(settings.enabled && settings.quiet_friends && !off);
   return null;
 }

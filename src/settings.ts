@@ -9,6 +9,7 @@ export const DEFAULTS: Settings = {
   menus: true,
   pages: true,
   quick_start: false,
+  quiet_friends: true,
   hide_main: [],
   hide_quick: [],
   quick_plugins: [],

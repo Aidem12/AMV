@@ -45,6 +45,10 @@ export const CSS = `
 .amv-game img { width: 20px; height: 20px; border-radius: 6px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 255, 255, .18);
   transform: translateY(-1.5px); }
 .amv-bell svg { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
+/* The profile picture: a small round picture at the end of the bar, without Steam's frame, close to the clock. */
+.amv-bar > .amv-slot:has(.amv-avatar), .amv-bar > .amv-avatar { margin-left: -8px; }
+.amv-avatar img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; display: block;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
 .amv-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: #fff;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); animation: amv-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .amv-press { transition: background .2s ease, box-shadow .2s ease, transform .35s cubic-bezier(.34, 1.36, .64, 1); }
