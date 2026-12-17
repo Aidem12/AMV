@@ -11,6 +11,7 @@ import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useC
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, windowDocument } from "./steam";
 import { useWaves } from "./waves";
+import { forgetGameBlur, setGameBlur } from "./blur";
 
 const LOOK_MS = 1000;
 const REMAINING_MS = 4000;
@@ -97,6 +98,27 @@ function useGameQuickWatch(quick: Document | null, on: boolean) {
       setGameQuick(SHUT);
     };
   }, [quick, on]);
+}
+
+/**
+ * While Quick Access is open over a game, the game behind it blurs as it does behind the STEAM menu (see
+ * blur.ts). If the STEAM menu opens as Quick Access closes, its blur is Steam's own: AMV leaves it alone.
+ */
+function useGameBlur(main: Document | null, on: boolean) {
+  const game = useGameQuick();
+  const want = on && game.open;
+  useEffect(() => {
+    try {
+      if (want) { setGameBlur(true); return; }
+      const glass = pick(modules("BackgroundGlass", "Visible"), "BackgroundGlass");
+      const visible = pick(modules("BackgroundGlass", "Visible"), "Visible");
+      if (main && glass && visible && main.querySelector(`${glass}${visible}`)) forgetGameBlur();
+      else setGameBlur(false);
+    } catch (error) {
+      safety.failed("topbar", error);
+    }
+  }, [want, main]);
+  useEffect(() => () => { try { setGameBlur(false); } catch { /* Steam is going away */ } }, []);
 }
 
 /** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
@@ -589,6 +611,7 @@ export function TopBar() {
   useBarNav(!!main && settings.enabled && !off);
   useLibraryMark(main, settings.enabled && !off);
   useGameQuickWatch(quick, settings.enabled && !off);
+  useGameBlur(main, settings.enabled && !off);
   if (!settings.enabled || off) return null;
   return <>
     {main && <BarHost document={main} main={true} />}

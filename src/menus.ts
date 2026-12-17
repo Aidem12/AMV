@@ -264,8 +264,9 @@ function placeholderCss(): string {
 
 /**
  * Behind an open side menu Steam lays a 70% black backdrop that blurs what is under it. Over Steam's pages
- * the blur makes it glass; over a game it cannot blur (the game is drawn apart), so it is only a dark
- * tint and the menus look solid. With the game in front it is lighter, so both side menus read as glass.
+ * the blur makes it glass. A game is drawn apart: there the blur comes from the Deck's compositor, which
+ * Steam asks for behind the STEAM menu (and AMV behind Quick Access, see blur.ts), and the backdrop is only a
+ * tint. With the game in front it is lighter, so both side menus read as glass.
  */
 function gameBackdropCss(): string {
   return rules(modules("BackgroundGlass", "Visible"), c => `body[${IN_GAME}] .${c.BackgroundGlass}.${c.Visible} {

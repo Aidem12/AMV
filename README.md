@@ -25,8 +25,10 @@ move along every button there, Steam's included, A presses the chosen one and Do
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
 show AMV's bar instead of Steam's, in the same place and size as on home. Each open game has its icon in
 the bar; pressed, it brings that game to the front. Quick Access over a game shows only 348px of its own
-bar, so there AMV draws the whole bar in Steam's main window, as wide as on home. The bar's buttons answer to
-touch while the STEAM menu is open too. With automatic contrast the bar's ink is white over dark backgrounds
+bar, so there AMV draws the whole bar in Steam's main window, as wide as on home, and the game behind
+Quick Access blurs as it does behind the STEAM menu (AMV asks the Deck's compositor for it, as Steam does).
+The bar's buttons answer to touch while the STEAM menu is open too. With automatic contrast the bar's ink
+is white over dark backgrounds
 and near-black over bright ones in Steam's own screens; over a game, which Steam's interface cannot read,
 it stays white with its soft shade. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
 open or close their room as they appear or leave, so the others glide over instead of jumping; the clock's
