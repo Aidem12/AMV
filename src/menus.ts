@@ -5,7 +5,7 @@ import { useEntries } from "./entries";
 import { useMainPlugins } from "./mainplugins";
 import { usePluginTabs } from "./quicktabs";
 import { safety } from "./safety";
-import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, rules, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, ROOT, anyName, mainDocument, modules, pick, placeSheet, removeSheet, rule, rules, windowDocument } from "./steam";
 import { useSettings } from "./settings";
 
 // Glass for the STEAM menu (left) and the Quick Access menu (right): Steam's solid dark panels become
@@ -41,7 +41,11 @@ const GLIDE = "cubic-bezier(.16, 1, .3, 1)";
 // chosen option brightens and swells a little in place with a soft spring, and its icon glows. Moving down
 // a list then reads as one light passing from option to option, not as steps.
 const SPRING = "cubic-bezier(.34, 1.36, .64, 1)";
-const KNOB = "cubic-bezier(.3, 1.5, .5, 1)";
+// Switches and sliders glide, with no bounce.
+const GLIDE_SOFT = "cubic-bezier(.4, 0, .2, 1)";
+// The fill of a switch that is on, and of a slider's track: white instead of Steam's blue.
+const INK = "#eceef2";
+const KNOB_DARK = "#0c0d10";
 const DIM = "color: rgba(255, 255, 255, .6) !important;";
 const MOVE = `transition: color .22s ease, transform .4s ${SPRING}, filter .22s ease, opacity .22s ease; transform-origin: left center;`;
 const LIT = "color: #fff !important; filter: drop-shadow(0 0 8px rgba(255, 255, 255, .6));";
@@ -190,10 +194,13 @@ ${quickFieldsCss(c.QuickAccessMenu)}`);
 /**
  * Sliders (brightness, volume, microphone…) and on/off switches, in Quick Access and in Steam's pages.
  * Reached with the D-pad, a slider's track grows a little thicker and its knob swells and glows with the
- * same spring as the options; its icon lights up. A switch's knob glides across with a slower spring that
- * overshoots a little and settles, the way Apple's switches do, and the fill behind it follows at the same
- * pace (Steam's was a fifth of a second, too quick to see). A transition, not an animation: it plays
- * only when the switch changes, never when a page opens.
+ * same spring as the options; its icon lights up. A switch's knob glides across, softly and without a bounce,
+ * and the fill behind it follows at the same pace (Steam's was a fifth of a second, too quick to see). A
+ * transition, not an animation: it plays only when the switch changes, never when a page opens.
+ *
+ * Steam's blue becomes white: a switch that is on and the filled part of a slider. Every knob is black with
+ * a fine white ring inside and a dark halo outside, so it stands out on the white fill as well as on the
+ * grey track. A slider's knob and fill glide to a new value instead of jumping to it.
  */
 export function controlsCss(): string {
   const sliders = rules(modules("SliderControl", "SliderTrack", "SliderHandle"), c => `
@@ -206,10 +213,57 @@ export function controlsCss(): string {
 .${f.FieldChildrenWithIcon} > .${f.FieldIcon} { transition: color .22s ease, filter .22s ease, transform .4s ${SPRING}; }
 .${f.FieldChildrenWithIcon}:has(.gpfocus) > .${f.FieldIcon} { ${LIT} transform: scale(1.12); }`);
   const switches = rules(modules("Toggle", "ToggleRail", "ToggleSwitch", "On", "Field"), c => `
-.${c.Toggle} .${c.ToggleSwitch} { transition: transform .5s ${KNOB}, box-shadow .25s ease, background .25s ease !important; }
-.${c.Toggle} .${c.ToggleRail}::before { transition: transform .5s ${KNOB} !important; }
+.${c.Toggle} .${c.ToggleSwitch} { transition: transform .45s ${GLIDE_SOFT}, box-shadow .3s ease, background .25s ease !important; }
+.${c.Toggle} .${c.ToggleRail}::before { transition: transform .45s ${GLIDE_SOFT} !important; }
 .${c.Toggle}.gpfocus .${c.ToggleSwitch} { box-shadow: 0 0 10px rgba(255, 255, 255, .5) !important; }`);
-  return sliders + switches;
+  return sliders + switches + inkCss() + sliderLabelsCss();
+}
+
+/** White fills and black knobs (see controlsCss), found by name: a name Steam drops leaves its blue in place. */
+function inkCss(): string {
+  const ring = "inset 0 0 0 1.5px rgba(255, 255, 255, .55), 0 0 0 2.5px rgba(0, 0, 0, .35), 0 1px 6px rgba(0, 0, 0, .4)";
+  const rail = anyName(modules("ToggleRail"), "ToggleRail");
+  const knob = anyName(modules("ToggleSwitch"), "ToggleSwitch");
+  const handle = anyName(modules("SliderHandle"), "SliderHandle");
+  const track = anyName(modules("SliderTrack"), "SliderTrack");
+  const tick = anyName(modules("SliderNotchTick", "TickActive"), "SliderNotchTick");
+  const reached = anyName(modules("SliderNotchTick", "TickActive"), "TickActive");
+  const bubble = anyName(modules("CompoundSliderSubSliderLabelInternal"), "CompoundSliderSubSliderLabelInternal");
+  return [
+    rule([rail], r => `${r}::before { background: ${INK} !important; }`),
+    rule([knob], k => `${k} { background: ${KNOB_DARK} !important; box-shadow: ${ring} !important; }`),
+    rule([handle], h => `${h} { background: ${KNOB_DARK} !important; box-shadow: ${ring} !important; }`),
+    // Doubled to outweigh Steam's own colour; the volume popup's (in volumeCss) still outweighs this one.
+    rule([track], t => `${t}${t} { --left-track-color: ${INK}; }`),
+    rule([tick, reached], (t, a) => `${t}${a} { background-color: ${INK} !important; }`),
+    rule([bubble], b => `${b} { color: ${KNOB_DARK} !important; }`),
+    `@property --normalized-slider-value { syntax: "<number>"; inherits: true; initial-value: 0; }
+[style*="--normalized-slider-value"] { transition: --normalized-slider-value .32s cubic-bezier(.25, .8, .25, 1); }`,
+  ].join("\n");
+}
+
+/**
+ * The words under a slider's marks (Quick Access's scaling options, for one): Steam centres each one on its
+ * mark, so in Spanish the first and last ran past the panel's edges. The first one lines up with the start
+ * of the track and the last with its end, a little smaller and not in capitals so neighbours do not touch.
+ * A value written beside a slider's name ("60 FPS (60 Hz)") is shown whole instead of being cut short.
+ */
+function sliderLabelsCss(): string {
+  const notch = anyName(modules("SliderNotch", "SliderNotchLabel"), "SliderNotch");
+  const label = anyName(modules("SliderNotch", "SliderNotchLabel"), "SliderNotchLabel");
+  const left = anyName(modules("SliderNotchLabel", "AlignToLeft"), "AlignToLeft");
+  const right = anyName(modules("SliderNotchLabel", "AlignToRight"), "AlignToRight");
+  const value = anyName(modules("DescriptionValue", "DescriptionValueText"), "DescriptionValue");
+  const text = anyName(modules("DescriptionValue", "DescriptionValueText"), "DescriptionValueText");
+  // Half the width Steam gives a mark.
+  const half = 12;
+  return [
+    rule([label], l => `${l} { font-size: 10px !important; letter-spacing: 0 !important; text-transform: none !important; font-weight: 600 !important; }`),
+    rule([notch, label, left], (n, l, a) => `${n}:first-child ${l}:not(${a}) { transform: translateX(calc(50% - ${half}px)); }`),
+    rule([notch, label, right], (n, l, a) => `${n}:last-child ${l}:not(${a}) { transform: translateX(calc(-50% + ${half}px)); }`),
+    rule([value], v => `${v} { flex: none !important; max-width: none !important; }`),
+    rule([text], t => `${t} { overflow: visible !important; text-overflow: clip !important; }`),
+  ].join("\n");
 }
 
 /**
@@ -253,7 +307,51 @@ ${c.contextMenuContents ? `.${c.contextMenuContents} { background: transparent !
 ${c.Destructive ? `.${c.contextMenuItem}.${c.Destructive} { color: rgba(255, 150, 150, .7) !important; }
 .${c.contextMenuItem}.${c.Destructive}.gpfocus { color: #ffb0b0 !important; }` : ""}
 ${c.ContextMenuSeparator ? `.${c.ContextMenuSeparator} { background: rgba(255, 255, 255, .1) !important; height: 1px !important; margin: 6px 20px !important; border: none !important; }` : ""}
-${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600; }` : ""}`);
+${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 255, 255, .92) !important; font-weight: 600;
+  font-size: 1.15em !important; margin-bottom: 13px !important; }` : ""}
+.${c.BasicContextMenuModal} { transform: translateY(-12px) !important; }`);
+}
+
+/**
+ * Steam's Settings (an option of its own, off at first): the same glass as Vitrum's menus. A deep dark
+ * backdrop; the list of sections on the left without Steam's blue bar, the current one a translucent pill and
+ * the chosen one a white pill; each option a softly rounded glass row; buttons as glass pills that turn white
+ * when chosen. Only colours, corners and spacing change, all found by name: if Steam renames a part, that
+ * part keeps Steam's look and the options work as always.
+ */
+export function settingsCss(): string {
+  const pages = rules(modules("PagedSettingsDialog", "PagedSettingsDialog_PageListColumn", "PagedSettingsDialog_PageListItem", "Active"), c => {
+    const dialog = `.${c.PagedSettingsDialog}`;
+    const item = `${dialog} .${c.PagedSettingsDialog_PageListItem}`;
+    const separator = c.Separator ?? c.PageListSeparator;
+    return `${dialog} { background: radial-gradient(120% 90% at 80% 0%, #1a1c22 0%, #0b0c0f 55%, #060608 100%) !important; }
+${dialog} .${c.PagedSettingsDialog_PageListColumn} { background: transparent !important; border-right: 1px solid rgba(255, 255, 255, .08) !important;
+  box-shadow: none !important; }
+${item} { border: none !important; background: transparent !important; border-radius: 14px !important; margin: 2px 12px !important;
+  width: auto !important; color: rgba(255, 255, 255, .72) !important;
+  transition: background .25s ease, color .25s ease, transform .3s ${EASE}; }
+${item} svg { opacity: .8; }
+${item}.${c.Active} { background: rgba(255, 255, 255, .1) !important; color: #fff !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12) !important; }
+${item}.gpfocus, ${item}:focus { background: #fff !important; color: #0a0a0c !important; transform: scale(1.02); }
+${item}.gpfocus svg { opacity: 1; }
+${separator ? `${dialog} .${separator} { background: rgba(255, 255, 255, .08) !important; height: 1px !important; margin-left: 24px !important;
+  margin-right: 24px !important; }` : ""}
+${dialog} .SettingsDialogSubHeader { color: rgba(255, 255, 255, .55) !important; font-weight: 600 !important; letter-spacing: .02em; }
+${dialog} .DialogButton { border-radius: 999px !important; background: rgba(255, 255, 255, .1) !important;
+  border: 1px solid rgba(255, 255, 255, .12) !important; color: #fff !important; box-shadow: none !important;
+  transition: background .2s ease, color .2s ease; }
+${dialog} .DialogButton.gpfocus, ${dialog} .DialogButton:hover { background: #fff !important; color: #0a0a0c !important; }`;
+  });
+  const fields = rules(modules("PagedSettingsDialog", "PagedSettingsDialog_PageListItem"), c => rules(modules("Field", "HighlightOnFocus", "FieldLabel"), f => {
+    const field = `.${c.PagedSettingsDialog} .${f.Field}`;
+    return `${field} { background: rgba(255, 255, 255, .055) !important; border-radius: 16px !important; margin-bottom: 6px !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07) !important; transition: background .25s ease, box-shadow .25s ease; }
+${field}::after, ${field}::before { background: none !important; border: none !important; }
+${field}.gpfocus, ${field}.gpfocuswithin { background: rgba(255, 255, 255, .12) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35), 0 8px 24px rgba(0, 0, 0, .35) !important; }`;
+  }));
+  return pages ? pages + "\n" + fields : "";
 }
 
 /**
@@ -359,13 +457,13 @@ function gameRunning(): boolean {
 }
 
 /** Keeps the glass sheets in both menu windows while `on`; takes them out when it stops. */
-export function useMenus(on: boolean) {
+export function useMenus(on: boolean, glassSettings = false) {
   useEffect(() => {
     if (!on) return;
     const places: Array<[() => Document | null, () => string]> = [
       [() => windowDocument(MAIN_MENU), () => mainMenuCss() + footerCss()],
       [() => windowDocument(QUICK_ACCESS), () => quickAccessCss() + footerCss()],
-      [mainDocument, () => contextMenuCss() + placeholderCss() + gameBackdropCss() + volumeCss()],
+      [mainDocument, () => contextMenuCss() + placeholderCss() + gameBackdropCss() + volumeCss() + (glassSettings ? settingsCss() : "")],
     ];
     const touched = new Set<Document>();
     const check = () => {
@@ -399,14 +497,14 @@ export function useMenus(on: boolean) {
         } catch { /* window gone */ }
       }
     };
-  }, [on]);
+  }, [on, glassSettings]);
 }
 
 /** A Decky global component that draws nothing: it only keeps the menus dressed. */
 export function Menus() {
   const settings = useSettings();
   const off = safety.useOff("menus");
-  useMenus(settings.enabled && settings.menus && !off);
+  useMenus(settings.enabled && settings.menus && !off, settings.glass_settings);
   useVolumeInk(settings.enabled && settings.menus && settings.auto_contrast && !off);
   useEntries(settings.enabled && !off, settings.hide_main, settings.hide_quick);
   usePluginTabs(settings.enabled && !off, settings.quick_plugins, settings.order_quick);
