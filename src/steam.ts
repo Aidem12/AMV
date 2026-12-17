@@ -1,0 +1,148 @@
+import { classMap, findSP, getGamepadNavigationTrees } from "@decky/ui";
+import { KNOWN } from "./known";
+
+// Reaching Steam's interface by the readable names of its styles (Menu, Item, Clock, BatteryIcon…).
+//
+// Steam builds its styles under short hashed names. Up to late 2026 the readable names behind them still
+// lived in Steam's own style modules, which Decky collects in `classMap`. Since Steam's new build (Steam
+// 11255874 and later) most of those modules are gone from the running code: each hashed name is a loose
+// constant, and only a few modules keep their readable names. The hashed names themselves no longer change
+// from one Steam version to the next (Decky's tables, made for one version, match later ones).
+//
+// So Vitrum looks a readable name up in three places, all read live:
+// - `classMap`, the modules Steam still ships with their names;
+// - Decky's own name tables (`quickAccessMenuClasses`, `mainMenuAppRunningClasses`…), which Decky keeps
+//   up to date for each Steam version;
+// - Vitrum's own table (known.ts) for what neither has: the top bar, the home screen and a few loose names.
+// If a name is in none of them, or Steam drops the element, no rule is written and that part of Steam
+// keeps its own look.
+//
+// Steam sometimes ships the same styles twice under different hashed names (the menu does), so every
+// rule is written once per matching module.
+
+export const ROOT = "data-amv-root";
+const MARKS = ["data-amv-entry", "data-amv-hidden", "data-amv-logo", "data-amv-running", "data-amv-motion", "data-amv-library", "data-amv-volume-ink"];
+
+export type ClassModule = Record<string, string>;
+
+type Tables = Record<string, ClassModule>;
+
+/** Decky's name tables (every `…Classes` object it exports), by their name. */
+function deckyTables(): Tables {
+  const tables: Tables = {};
+  try {
+    const decky = (globalThis as unknown as { DFL?: Record<string, unknown> }).DFL ?? {};
+    for (const [name, value] of Object.entries(decky)) {
+      if (!name.endsWith("Classes") || !value || typeof value !== "object") continue;
+      const entries = Object.entries(value as Record<string, unknown>).filter(([, hashed]) => typeof hashed === "string" && hashed);
+      if (entries.length) tables[name] = Object.fromEntries(entries) as ClassModule;
+    }
+  } catch { /* an older Decky without tables */ }
+  return tables;
+}
+
+/** A table value can hold more than one class ("a b"): as a selector part that is ".a.b". */
+function single(module: ClassModule): ClassModule {
+  const out: ClassModule = {};
+  for (const [name, hashed] of Object.entries(module)) {
+    if (typeof hashed === "string" && hashed.trim()) out[name] = hashed.trim().split(/\s+/).join(".");
+  }
+  return out;
+}
+
+let pool: ClassModule[] = [];
+
+function everyModule(): ClassModule[] {
+  if (pool.length) return pool;
+  try {
+    const tables = deckyTables();
+    const own = KNOWN.map(entry => ({ ...(entry.extends ? tables[entry.extends] : undefined), ...entry.classes }));
+    pool = [...(classMap ?? []), ...own, ...Object.values(tables)].filter(Boolean).map(single);
+  } catch {
+    pool = [];
+  }
+  return pool;
+}
+
+/** Every Steam style module that has all of `keys`. */
+export function modules(...keys: string[]): ClassModule[] {
+  try {
+    return everyModule().filter(module => keys.every(key => typeof module[key] === "string"));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * One copy of a rule for each module (and nothing when there is none). A module Vitrum completes and Decky's
+ * own table often give the same rule: it is written once.
+ */
+export function rules(list: ClassModule[], rule: (classes: ClassModule) => string): string {
+  return [...new Set(list.map(rule))].join("\n");
+}
+
+/**
+ * A selector matching `key` in any of the modules (`:is(.a, .b)` when Steam ships it twice), or null
+ * when no module has it: a rule built from a null selector is left out.
+ */
+export function pick(list: ClassModule[], key: string): string | null {
+  const names = [...new Set(list.map(module => module[key]).filter(Boolean))];
+  if (!names.length) return null;
+  return names.length === 1 ? `.${names[0]}` : `:is(${names.map(name => `.${name}`).join(", ")})`;
+}
+
+/** `build` with the selectors, or nothing if one of them is missing. */
+export function rule(selectors: Array<string | null>, build: (...found: string[]) => string): string {
+  return selectors.every(Boolean) ? build(...(selectors as string[])) : "";
+}
+
+/** The main Steam window (home, library, game pages, top bar). */
+export function mainDocument(): Document | null {
+  try { return findSP()?.document ?? null; } catch { return null; }
+}
+
+// The STEAM menu and the Quick Access menu are windows of their own. Each one registers a gamepad
+// navigation tree under a fixed id; its element leads to that window's document.
+export const MAIN_MENU = "MainNavMenuContainer";
+export const QUICK_ACCESS = "QuickAccess-NA";
+
+export function windowDocument(id: string): Document | null {
+  try {
+    const trees = getGamepadNavigationTrees() as Array<{ m_ID?: string; Root?: { Element?: Element } }> | undefined;
+    return trees?.find(tree => tree?.m_ID === id)?.Root?.Element?.ownerDocument ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Puts (or updates) Vitrum's style sheet `key` in a window. */
+export function placeSheet(document: Document, key: string, css: string) {
+  const head = document.head ?? document.documentElement;
+  let sheet = head.querySelector(`style[${ROOT}="${key}"]`) as HTMLStyleElement | null;
+  if (!sheet) {
+    sheet = document.createElement("style");
+    sheet.setAttribute(ROOT, key);
+    head.appendChild(sheet);
+  }
+  if (sheet.textContent !== css) sheet.textContent = css;
+}
+
+export function removeSheet(document: Document | null | undefined, key: string) {
+  try { document?.querySelectorAll(`style[${ROOT}="${key}"]`).forEach(sheet => sheet.remove()); } catch { /* window gone */ }
+}
+
+/** Everything Vitrum added to every window goes away (used when the plugin stops). */
+export function removeEverything() {
+  for (const document of [mainDocument(), windowDocument(MAIN_MENU), windowDocument(QUICK_ACCESS)]) {
+    try {
+      document?.querySelectorAll(`[${ROOT}]`).forEach(element => element.remove());
+      // Marks Vitrum leaves on Steam's own elements.
+      for (const mark of MARKS) {
+        document?.querySelectorAll(`[${mark}]`).forEach(element => element.removeAttribute(mark));
+      }
+      document?.querySelectorAll(`[style*="--amv-"]`).forEach(element => {
+        (element as HTMLElement).style.removeProperty("--amv-logo");
+      });
+    } catch { /* window gone */ }
+  }
+}

@@ -1,13 +1,24 @@
 import { callable } from "@decky/api";
 
-export type TopItem = "clock" | "battery" | "wifi" | "waves" | "avatar";
-export const TOP_ITEMS: TopItem[] = ["clock", "battery", "wifi", "waves", "avatar"];
+export type TopItem = "clock" | "date" | "battery" | "wifi" | "waves" | "game" | "avatar";
+export const TOP_ITEMS: TopItem[] = ["clock", "date", "battery", "wifi", "waves", "game", "avatar"];
 
 export type Settings = {
   enabled: boolean;
   safe_mode: boolean;
   auto_contrast: boolean;
   battery_percent: boolean;
+  battery_inside: boolean;
+  menus: boolean;
+  pages: boolean;
+  quick_start: boolean;
+  quiet_friends: boolean;
+  hide_main: string[];
+  hide_quick: string[];
+  quick_plugins: string[];
+  main_plugins: string[];
+  order_main: string[];
+  order_quick: string[];
   top: Record<TopItem, boolean>;
 };
 

@@ -28,7 +28,7 @@ export function useWaves(enabled: boolean): { now: NowPlaying | null; toggle: ()
   const [source, setSource] = useState<Bridge | null>(null);
   useEffect(() => {
     if (!enabled) { setSource(null); return; }
-    // Waves can load after AMV: look for it again now and then until it is there.
+    // Waves can load after Vitrum: look for it again now and then until it is there.
     const look = () => { const found = bridge(); if (found) setSource(found); return !!found; };
     if (look()) return;
     const timer = setInterval(() => { if (look()) clearInterval(timer); }, LOOK_EVERY_MS);

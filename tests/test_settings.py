@@ -26,6 +26,51 @@ class SettingsTest(unittest.TestCase):
         self.assertNotIn("extra", value)
         self.assertNotIn("other", value["top"])
 
+    def test_menus_switch_is_kept(self):
+        self.assertTrue(settings.default()["menus"])
+        self.assertFalse(settings.clean({"menus": False})["menus"])
+        self.assertTrue(settings.clean({"menus": "no"})["menus"])
+        self.assertTrue(settings.default()["pages"])
+        self.assertFalse(settings.clean({"pages": False})["pages"])
+
+    def test_hidden_entries_are_cleaned(self):
+        self.assertEqual(settings.default()["hide_main"], [])
+        value = settings.clean({"hide_main": ["media", "media", "Bad Key", 3, "power"], "hide_quick": "5"})
+        self.assertEqual(value["hide_main"], ["media", "power"])
+        self.assertEqual(value["hide_quick"], [])
+        merged = settings.merge(value, {"hide_quick": ["5", "7"]})
+        self.assertEqual(merged["hide_quick"], ["5", "7"])
+        self.assertEqual(merged["hide_main"], ["media", "power"])
+
+    def test_quick_plugins_keep_names(self):
+        value = settings.clean({"quick_plugins": ["MAKO - Frame Generation", "", "bad\nname", "MAKO - Frame Generation", 5]})
+        self.assertEqual(value["quick_plugins"], ["MAKO - Frame Generation"])
+
+    def test_quick_start_is_off_by_default(self):
+        self.assertFalse(settings.clean({})["quick_start"])
+        self.assertTrue(settings.clean({"quick_start": True})["quick_start"])
+        self.assertFalse(settings.clean({"quick_start": "yes"})["quick_start"])
+
+    def test_battery_inside_is_off_by_default(self):
+        self.assertFalse(settings.clean({})["battery_inside"])
+        self.assertTrue(settings.clean({"battery_inside": True})["battery_inside"])
+        self.assertFalse(settings.clean({"battery_inside": 1})["battery_inside"])
+
+    def test_quiet_friends_is_on_by_default(self):
+        self.assertTrue(settings.clean({})["quiet_friends"])
+        self.assertFalse(settings.clean({"quiet_friends": False})["quiet_friends"])
+        self.assertTrue(settings.clean({"quiet_friends": 0})["quiet_friends"])
+
+    def test_orders_keep_entries_and_plugins(self):
+        value = settings.clean({"order_quick": ["5", "3", "p:Waves", "p:", "BAD KEY", "3"], "order_main": "home"})
+        self.assertEqual(value["order_quick"], ["5", "3", "p:Waves"])
+        self.assertEqual(value["order_main"], [])
+
+    def test_main_plugins_keep_names(self):
+        value = settings.clean({"main_plugins": ["Waves", "Waves", "", 3]})
+        self.assertEqual(value["main_plugins"], ["Waves"])
+        self.assertEqual(settings.clean({})["main_plugins"], [])
+
     def test_merge_changes_one_item(self):
         value = settings.merge(settings.default(), {"top": {"wifi": False}})
         self.assertFalse(value["top"]["wifi"])
