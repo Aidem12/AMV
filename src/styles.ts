@@ -45,6 +45,13 @@ export const CSS = `
 .amv-bolt { animation: amv-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 14px 8px; }
 .amv-low .amv-battery-icon { animation: amv-pulse 1.8s ease-in-out infinite; }
 .amv-swap { animation: amv-swap .3s ease both; }
+.amv-odo { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+.amv-odo-digit { display: inline-block; height: 1.2em; line-height: 1.2em; overflow: hidden; vertical-align: bottom;
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.amv-odo-strip { display: flex; flex-direction: column; }
+.amv-odo-strip > span { height: 1.2em; text-align: center; }
+.amv-odo-moving { transition: transform .75s cubic-bezier(.22, 1, .36, 1); }
+.amv-odo-char { line-height: 1.2em; white-space: pre; }
 
 .amv-chip { left: 20px; transition: opacity .25s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
 .amv-chip-inner { pointer-events: auto; display: flex; align-items: center; gap: 10px; height: 34px; max-width: 360px;

@@ -144,8 +144,11 @@ export function pagesCss(): string {
       width: auto !important; height: auto !important; backdrop-filter: blur(24px) saturate(1.4); }`),
     rule([pick(search, "SearchBox")], b => `${b} { color: #fff !important; background: transparent !important; } ${b}::placeholder { color: rgba(255, 255, 255, .55) !important; }`),
 
+    // The art is also clipped to the rounded shape (clip-path), not only by the rounded corners: while a capsule
+    // lifts and grows, Chromium draws it on a layer of its own and the plain rounding no longer cuts its corners.
     rule([box], b => `${b} { border-radius: 14px !important; transition: transform .35s ${EASE}, box-shadow .35s ease, outline-color .2s ease; }
       ${b} img { border-radius: 14px !important; }
+      ${b} > *, ${b} img { clip-path: inset(0 round 14px); }
       ${b}.gpfocus { outline: 2px solid rgba(255, 255, 255, .85) !important; outline-offset: 3px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55) !important;
         transform: translateY(-5px); }`),
     rule([box, pick(art, "Container")], (b, c) => `${b} ${c} { border-radius: 14px !important; overflow: hidden; }`),
@@ -180,8 +183,10 @@ export function pagesCss(): string {
     rule([pick(recent, "RecentGamesBackgroundImage")], i => `${i} { filter: brightness(.72) !important; }`),
     // Changing game on home: instead of Steam's sideways wipe, the old art fades away while the new one
     // fades in and settles from a slight zoom, as Apple TV does.
+    // (Steam's newer build stacks the new art over the old instead of sliding, and has no OffScreen.)
+    rule([pick(recent, "RecentGamesBackgroundImage")], image => `
+      ${image} { animation: amv-art-in .6s ${EASE} both !important; transform-origin: center; }`),
     rule([pick(recent, "RecentGamesBackgroundImage"), pick(recent, "OffScreen")], (image, off) => `
-      ${image} { animation: amv-art-in .6s ${EASE} both !important; transform-origin: center; }
       ${image}${off} { animation: amv-art-out .45s ease both !important; }`),
     `@keyframes amv-art-in { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
     @keyframes amv-art-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(1.01); } }`,

@@ -57,6 +57,8 @@ function searchCss(classes: ClassModule, side: boolean): string {
     search && home && `body:has(${home}) .${classes.Header} ${search} { display: none !important; }`,
     // Over a game the side menus draw their own bar, where the search has nothing to do.
     search && side && `.${classes.Header} ${search} { display: none !important; }`,
+    // With the game in front Steam draws its bar (with the search) in the main window, under the side menus.
+    search && `body[data-amv-ingame] .${classes.Header} ${search} { display: none !important; }`,
     search && `.${classes.Header} ${search} { max-width: min(340px, 40vw) !important; margin-right: auto !important; }`,
     steamItemsCss(classes),
     bell && `${bell} { display: none !important; }`,

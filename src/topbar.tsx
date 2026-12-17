@@ -6,6 +6,7 @@ import { brightnessAt, shadeFor } from "./contrast";
 import { Place, TopChoice, chipYieldCss, findPlace, headerCss } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
+import { Odometer } from "./odometer";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
 import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, placeSheet, removeSheet, windowDocument } from "./steam";
@@ -86,7 +87,7 @@ type Running = { appid: number; icon: string };
 type Download = { appid: number; icon: string; percent: number; paused: boolean };
 type SteamStores = {
   appStore?: { GetAppOverviewByAppID(id: number): unknown; GetIconURLForApp?(app: unknown): string };
-  SteamUIStore?: { NavigateToRunningApp?(): void };
+  SteamUIStore?: { NavigateToRunningApp?(): void; SetRunningApp?(appid: number): void; RunningApps?: Array<{ appid?: number }> };
   NotificationStore?: { m_nUnviewedNotifications?: number };
   downloadsStore?: { LocalDownloadOverview?: DownloadOverview };
 };
@@ -103,6 +104,20 @@ function readRunning(): Running | null {
     return icon ? { appid: Number(app.appid), icon } : null;
   } catch {
     return null;
+  }
+}
+
+/** Every open game (Steam can keep several open; the last one used comes first), with its icon. */
+function readRunningApps(): Running[] {
+  try {
+    const apps = stores().SteamUIStore?.RunningApps ?? [];
+    const list = apps.map(app => Number(app?.appid) || 0).filter(Boolean)
+      .map(appid => ({ appid, icon: iconFor(appid) })).filter(app => app.icon);
+    if (list.length) return list;
+    const one = readRunning();
+    return one ? [one] : [];
+  } catch {
+    return [];
   }
 }
 
@@ -147,8 +162,31 @@ function useWatch<T>(on: boolean, read: () => T, fallback: T): T {
   return value;
 }
 
-function backToGame() {
-  try { stores().SteamUIStore?.NavigateToRunningApp?.(); } catch { /* nothing open any more */ }
+/** Brings `appid` to the front, as Steam's own switcher does: it becomes the current game, then shows. */
+function backToGame(appid: number) {
+  try {
+    const store = stores().SteamUIStore;
+    store?.SetRunningApp?.(appid);
+    store?.NavigateToRunningApp?.();
+  } catch { /* closed meanwhile */ }
+}
+
+/**
+ * One icon per open game. A game that closes leaves with the slot animation, one that opens comes in;
+ * each keeps its own slot so its neighbours glide over.
+ */
+function GameIcons({ apps, show }: { apps: Running[]; show: boolean }) {
+  const known = useRef<Running[]>([]);
+  for (const app of apps) {
+    const index = known.current.findIndex(seen => seen.appid === app.appid);
+    if (index < 0) known.current.push(app);
+    else known.current[index] = app;
+  }
+  const open = new Set(apps.map(app => app.appid));
+  return <>{known.current.map(app => <Slot key={app.appid} show={show && open.has(app.appid)}>
+    <button className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
+      onClick={() => backToGame(app.appid)} aria-label="Game"><img src={app.icon} alt="" /></button>
+  </Slot>)}</>;
 }
 
 function openNotifications() {
@@ -241,7 +279,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
   const online = useOnline();
   const now = useClock();
   const waves = useWaves(settings.enabled && settings.top.waves);
-  const running = useWatch(settings.enabled && settings.top.game, readRunning, null);
+  const running = useWatch(settings.enabled && settings.top.game, readRunningApps, [] as Running[]);
   const download = useWatch(settings.enabled, readDownload, null);
   const unseen = useWatch(settings.enabled, readUnseen, 0);
   const [showRemaining, setShowRemaining] = useState(false);
@@ -285,10 +323,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
         {download && <DownloadItem download={download} onClick={() => openDownloads(document)} />}
       </Slot>
       {/* The side menus already show the open game at their top: their bar leaves it out. */}
-      <Slot show={main && top.game && !!running}>
-        {running && <button key={running.appid} className="amv-item amv-press amv-game" {...{ [NAV_ATTRIBUTE]: "" }}
-          onClick={backToGame} aria-label="Game"><img src={running.icon} alt="" /></button>}
-      </Slot>
+      <GameIcons apps={running} show={main && top.game} />
       <Slot show={unseen > 0}>
         <button className="amv-item amv-press amv-bell" {...{ [NAV_ATTRIBUTE]: "" }}
           onClick={openNotifications} aria-label={String(unseen)}><BellIcon /><i className="amv-dot" /></button>
@@ -306,7 +341,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
       </button>}
       {(top.clock || top.date) && <span className="amv-item amv-clock">
         {top.date && <span className="amv-date">{formatDate(now)}</span>}
-        {top.clock && <span key={formatClock(now)} className="amv-swap">{formatClock(now)}</span>}
+        {top.clock && <Odometer text={formatClock(now)} />}
       </span>}
     </div>
   </>;

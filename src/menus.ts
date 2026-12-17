@@ -20,16 +20,18 @@ const CHECK_MS = 2000;
 // Over a running game nothing darkens it, and a bright game (a white web page) would wash the text out,
 // so with a game running the glass is deeper.
 const GLASS = "background-color: rgba(24, 26, 30, .5) !important;";
-// Over a game the STEAM menu's window is drawn more solidly than Quick Access's; this lighter tone makes
-// both side menus look the same glass.
-const LEFT_OVER_GAME = "background-color: rgba(26, 28, 32, .55) !important;";
-// Steam composites the Quick Access window over a running game more lightly than the STEAM menu, so it
-// needs a deeper tone to read the same over a white page.
-const DEEPER = "background-color: rgba(28, 30, 34, .88) !important;";
+// Quick Access's glass, the same at home and over a game.
+const QUICK_GLASS = "background: rgba(26, 28, 32, .66) !important;";
+// Steam's bar is drawn in the STEAM menu's window over a game: the game's panel starts below it.
+const BAR_HEIGHT = 40;
 const RUNNING = "data-amv-running";
+// On Steam's main window while the game itself is in front (not only running behind Steam's pages).
+export const IN_GAME = "data-amv-ingame";
 const SHADOW = "text-shadow: 0 1px 3px rgba(0, 0, 0, .55);";
 const LINE = "rgba(255, 255, 255, .12)";
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
+// The side menus open with a long, soft ease that slows right down at the end.
+const GLIDE = "cubic-bezier(.16, 1, .3, 1)";
 // The selection, as Apple's focus does it (tvOS, visionOS): nothing slides sideways or changes weight; the
 // chosen option brightens and swells a little in place with a soft spring, and its icon glows. Moving down
 // a list then reads as one light passing from option to option, not as steps.
@@ -46,7 +48,8 @@ const CARD = `border: 8px solid transparent !important; background-clip: padding
 
 const KEYFRAMES = `
 @keyframes amv-tab-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
-@keyframes amv-panel-in { from { opacity: .4; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes amv-panel-in { from { opacity: 0; transform: translateX(18px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes amv-menu-in { from { opacity: 0; transform: translateX(-18px) scale(.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { [data-amv-motion] * { animation: none !important; } }`;
 
 /**
@@ -66,7 +69,7 @@ ${row}.gpfocus .${c.RunningAppIcon} { box-shadow: 0 0 0 1.5px rgba(255, 255, 255
 export function mainMenuCss(): string {
   const css = rules(modules("Menu", "ItemOuter", "Item", "Active", "ActiveDot", "ItemLabel"), c => `
 .${c.Menu} { ${GLASS} ${CARD} ${SHADOW} }
-.${c.Menu}:has(.${c.RunningAppIcon}) { ${LEFT_OVER_GAME} }
+${c.Open ? `.${c.Menu}.${c.Open} { animation: amv-menu-in .55s ${GLIDE} backwards; }` : ""}
 .${c.Item}, .${c.Item}.gpfocus, .${c.Item}.${c.Active} { background: transparent !important; box-shadow: none !important; animation: none !important; }
 .${c.Item} { max-width: 100% !important; box-sizing: border-box !important; padding-left: 16px !important; padding-right: 12px !important; }
 .${c.Item} .${c.ItemLabel} { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
@@ -81,10 +84,11 @@ ${c.Collapsed ? `.${c.Menu}.${c.Collapsed} { min-width: 76px !important; }
 body:has(.${c.Menu}.${c.Collapsed}) .${c.ScrollMask} { margin-left: 32px !important; }` : ""}
 ${c.FooterBoxShadow ? `.${c.FooterBoxShadow} { display: none !important; }` : ""}
 ${c.RunningAppIcon ? runningCss(c) : ""}
-${c.ScrollMask ? `.${c.ScrollMask} { ${LEFT_OVER_GAME} background-image: none !important; ${CARD} overflow: hidden !important;
-  max-width: calc(100vw - 240px) !important; }
-body[${RUNNING}] .${c.Menu}, body[${RUNNING}] .${c.ScrollMask} { margin-top: 0 !important; margin-bottom: 0 !important;
-  height: 100vh !important; max-height: 100vh !important; }` : ""}
+${c.ScrollMask ? `.${c.ScrollMask} { ${GLASS} background-image: none !important; ${CARD} overflow: hidden !important;
+  max-width: calc(100vw - 240px) !important; animation: amv-panel-in .55s ${GLIDE} backwards; }
+body[${RUNNING}] .${c.Menu} { margin-top: 0 !important; margin-bottom: 0 !important; height: 100vh !important; max-height: 100vh !important; }
+body[${RUNNING}] .${c.ScrollMask} { margin-top: ${BAR_HEIGHT}px !important; margin-bottom: 0 !important;
+  height: calc(100vh - ${BAR_HEIGHT}px) !important; max-height: calc(100vh - ${BAR_HEIGHT}px) !important; }` : ""}
 ${c.NavigationColumn ? `.${c.NavigationColumn} { background: transparent !important; background-image: none !important; border-right: 1px solid ${LINE} !important; ${SHADOW} }
 .${c.NavigationColumn}::before { display: none !important; }` : ""}
 ${c.AppColumn ? `.${c.AppColumn} { background: transparent !important; }` : ""}
@@ -112,17 +116,22 @@ function quickFieldsCss(menu: string): string {
 
 export function quickAccessCss(): string {
   const css = rules(modules("QuickAccessMenu", "Tab", "Selected", "Title"), c => `
-.${c.QuickAccessMenu} { background: rgba(26, 28, 32, .66) !important; ${CARD} overflow: hidden !important; ${SHADOW} }
-body[${RUNNING}] .${c.QuickAccessMenu} { ${DEEPER} background-clip: padding-box !important; }
+.${c.QuickAccessMenu} { ${QUICK_GLASS} ${CARD} overflow: hidden !important; ${SHADOW} }
 .${c.QuickAccessMenu} .${c.Title} { background: rgba(32, 34, 38, .94) !important; box-shadow: inset 0 0 0 1px ${LINE} !important;
   border-radius: 18px !important; padding-top: 5px !important; padding-bottom: 5px !important; }
-${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .35s ${EASE} backwards; }` : ""}
+.${c.QuickAccessMenu} .${c.Title} .${c.Title} { background: none !important; box-shadow: none !important; border: none !important;
+  border-radius: 0 !important; padding: 0 !important; }
+${c.Open ? `.${c.Open} .${c.QuickAccessMenu} { animation: amv-panel-in .55s ${GLIDE} backwards; }` : ""}
+${c.HeaderContainer ? `.${c.QuickAccessMenu}:has(> .${c.HeaderContainer}:not(:empty)) { background: transparent !important; box-shadow: none !important; }
+.${c.QuickAccessMenu} > .${c.HeaderContainer}:not(:empty) + * { ${QUICK_GLASS} border-radius: 24px !important;
+  box-shadow: inset 0 0 0 1px ${LINE} !important; overflow: hidden !important; }` : ""}
 ${c.Tabs ? `.${c.Tabs} { background: transparent !important; } .${c.Tabs}::after { display: none !important; }` : ""}
 .${c.Tab}, .${c.Tab}.${c.Selected}, .${c.Tab}.gpfocus { background: transparent !important; box-shadow: none !important; }
 .${c.Tab} { color: rgba(255, 255, 255, .55) !important; ${MOVE} }
 .${c.Tab} svg { fill: currentColor; }
 .${c.Tab}.${c.Selected} { color: rgba(255, 255, 255, .92) !important; }
-.${c.Tab}.gpfocus { color: #fff !important; transform: scale(1.15); ${LIT} }
+.${c.Tab} { transform-origin: center !important; overflow: visible !important; }
+.${c.Tab}.gpfocus { color: #fff !important; transform: scale(1.06); filter: drop-shadow(0 0 4px rgba(255, 255, 255, .4)); }
 .${c.Tab} { animation: amv-tab-in .35s ${EASE} both; }
 .${c.QuickAccessMenu} .DialogButton { background: rgba(255, 255, 255, .1) !important; color: rgba(255, 255, 255, .85) !important;
   border: none !important; box-shadow: none !important; border-radius: 999px !important;
@@ -202,6 +211,34 @@ ${c.BasicContextMenuHeader ? `.${c.BasicContextMenuHeader} { color: rgba(255, 25
 }
 
 /**
+ * Quick Access's window takes its size from an empty placeholder in Steam's main window. Over Steam's
+ * pages the placeholder stops 40px above the bottom, kept for the button legend AMV hides; reaching the
+ * bottom, the window (and the panel) goes all the way down, as the STEAM menu does.
+ */
+function placeholderCss(): string {
+  return rules(modules("ViewPlaceholder", "QuickAccessMenu"), c => `.${c.ViewPlaceholder} { bottom: 0 !important; }`);
+}
+
+/**
+ * Behind an open side menu Steam lays a 70% black backdrop that blurs what is under it. Over Steam's pages
+ * the blur makes it glass; over a game it cannot blur (the game is drawn apart), so it is only a dark
+ * tint and the menus look solid. With the game in front it is lighter, so both side menus read as glass.
+ */
+function gameBackdropCss(): string {
+  return rules(modules("BackgroundGlass", "Visible"), c => `body[${IN_GAME}] .${c.BackgroundGlass}.${c.Visible} {
+  background-color: rgba(0, 0, 0, .4) !important; }`);
+}
+
+function gameInFront(): boolean {
+  try {
+    const store = Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { m_history?: { location?: { pathname?: string } } } } };
+    return !!store.WindowStore?.GamepadUIMainWindowInstance?.m_history?.location?.pathname?.startsWith("/apprunning");
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Over a running game the STEAM menu's and the Quick Access menu's windows draw Steam's button legend
  * themselves: left out, as elsewhere.
  */
@@ -220,7 +257,7 @@ export function useMenus(on: boolean) {
     const places: Array<[() => Document | null, () => string]> = [
       [() => windowDocument(MAIN_MENU), () => mainMenuCss() + footerCss()],
       [() => windowDocument(QUICK_ACCESS), () => quickAccessCss() + footerCss()],
-      [mainDocument, contextMenuCss],
+      [mainDocument, () => contextMenuCss() + placeholderCss() + gameBackdropCss()],
     ];
     const touched = new Set<Document>();
     const check = () => {
@@ -233,6 +270,8 @@ export function useMenus(on: boolean) {
           document.body?.setAttribute("data-amv-motion", "");
           if (gameRunning()) document.body?.setAttribute(RUNNING, "");
           else document.body?.removeAttribute(RUNNING);
+          if (gameInFront()) document.body?.setAttribute(IN_GAME, "");
+          else document.body?.removeAttribute(IN_GAME);
           touched.add(document);
         }
       } catch (error) {
@@ -248,6 +287,7 @@ export function useMenus(on: boolean) {
         try {
           document.body?.removeAttribute("data-amv-motion");
           document.body?.removeAttribute(RUNNING);
+          document.body?.removeAttribute(IN_GAME);
         } catch { /* window gone */ }
       }
     };

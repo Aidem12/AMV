@@ -1,12 +1,21 @@
 import { classMap, findSP, getGamepadNavigationTrees } from "@decky/ui";
+import { KNOWN } from "./known";
 
-// Reaching Steam's interface without depending on its hashed class names.
+// Reaching Steam's interface by the readable names of its styles (Menu, Item, Clock, BatteryIcon…).
 //
-// Steam builds its styles with names like `_23IDiI-F_FxXotrgpY71r8`, which change with each update. The
-// readable names behind them (Menu, Item, Clock, BatteryIcon…) live in Steam's own style modules, which
-// Decky collects in `classMap`. AMV asks for modules by those readable names and builds its rules from
-// whatever hashed names this Steam version uses. If an update renames a readable name, the module is
-// simply not found, no rule is written and that part of Steam keeps its own look.
+// Steam builds its styles under short hashed names. Up to late 2026 the readable names behind them still
+// lived in Steam's own style modules, which Decky collects in `classMap`. Since Steam's new build (Steam
+// 11255874 and later) most of those modules are gone from the running code: each hashed name is a loose
+// constant, and only a few modules keep their readable names. The hashed names themselves no longer change
+// from one Steam version to the next (Decky's tables, made for one version, match later ones).
+//
+// So AMV looks a readable name up in three places, all read live:
+// - `classMap`, the modules Steam still ships with their names;
+// - Decky's own name tables (`quickAccessMenuClasses`, `mainMenuAppRunningClasses`…), which Decky keeps
+//   up to date for each Steam version;
+// - AMV's own table (known.ts) for what neither has: the top bar, the home screen and a few loose names.
+// If a name is in none of them, or Steam drops the element, no rule is written and that part of Steam
+// keeps its own look.
 //
 // Steam sometimes ships the same styles twice under different hashed names (the menu does), so every
 // rule is written once per matching module.
@@ -16,10 +25,49 @@ const MARKS = ["data-amv-entry", "data-amv-hidden", "data-amv-logo", "data-amv-r
 
 export type ClassModule = Record<string, string>;
 
+type Tables = Record<string, ClassModule>;
+
+/** Decky's name tables (every `…Classes` object it exports), by their name. */
+function deckyTables(): Tables {
+  const tables: Tables = {};
+  try {
+    const decky = (globalThis as unknown as { DFL?: Record<string, unknown> }).DFL ?? {};
+    for (const [name, value] of Object.entries(decky)) {
+      if (!name.endsWith("Classes") || !value || typeof value !== "object") continue;
+      const entries = Object.entries(value as Record<string, unknown>).filter(([, hashed]) => typeof hashed === "string" && hashed);
+      if (entries.length) tables[name] = Object.fromEntries(entries) as ClassModule;
+    }
+  } catch { /* an older Decky without tables */ }
+  return tables;
+}
+
+/** A table value can hold more than one class ("a b"): as a selector part that is ".a.b". */
+function single(module: ClassModule): ClassModule {
+  const out: ClassModule = {};
+  for (const [name, hashed] of Object.entries(module)) {
+    if (typeof hashed === "string" && hashed.trim()) out[name] = hashed.trim().split(/\s+/).join(".");
+  }
+  return out;
+}
+
+let pool: ClassModule[] = [];
+
+function everyModule(): ClassModule[] {
+  if (pool.length) return pool;
+  try {
+    const tables = deckyTables();
+    const own = KNOWN.map(entry => ({ ...(entry.extends ? tables[entry.extends] : undefined), ...entry.classes }));
+    pool = [...(classMap ?? []), ...own, ...Object.values(tables)].filter(Boolean).map(single);
+  } catch {
+    pool = [];
+  }
+  return pool;
+}
+
 /** Every Steam style module that has all of `keys`. */
 export function modules(...keys: string[]): ClassModule[] {
   try {
-    return (classMap ?? []).filter(module => !!module && keys.every(key => typeof module[key] === "string"));
+    return everyModule().filter(module => keys.every(key => typeof module[key] === "string"));
   } catch {
     return [];
   }

@@ -25,8 +25,8 @@ move along every button there, Steam's included, A presses the chosen one and Do
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
 show AMV's bar instead of Steam's (without the search, and without the game's icon, which the STEAM menu
 already shows at its top). Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)
-open or close their room as they appear or leave, so the others glide over instead of jumping; the clock
-rolls to each new minute.
+open or close their room as they appear or leave, so the others glide over instead of jumping; the clock's
+digits roll like an odometer to each new minute.
 The song shows on the home screen only, and steps aside while a side menu or an options menu is open or
 the volume popup shows.
 
@@ -75,9 +75,11 @@ Each part has its own switch in AMV's panel.
 
 - AMV never changes Steam's files. It hides Steam's status items while it runs and shows them again when
   it stops, fails or is uninstalled.
-- It does not depend on Steam's hashed class names (they change with updates). It asks Steam's own style
-  modules for the readable names behind them (`Clock`, `Menu`, `PlayButton`…), through Decky's class map.
-  When a name is not found, that rule is left out and that part keeps Steam's own look.
+- It styles Steam by readable names (`Clock`, `Menu`, `PlayButton`…), looked up in three places: the
+  names Steam still ships (Decky's class map), the name tables Decky keeps for Steam's newer builds (which
+  no longer carry most readable names), and a small table of AMV's own (`src/known.ts`) for the rest.
+  Steam's hashed names have stayed the same across its updates so far. When a name is not found, that rule
+  is left out and that part keeps Steam's own look.
 - The STEAM and Quick Access menus are windows of their own; AMV reaches them through Steam's gamepad
   navigation trees and adds a style sheet to each, removed again when AMV stops.
 - To skip hidden menu entries, AMV wraps Steam's "can this take focus?" check while it runs and gives it

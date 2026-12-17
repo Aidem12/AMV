@@ -2,6 +2,7 @@ import { staticClasses } from "@decky/ui";
 import { Component, ReactNode, useEffect } from "react";
 import { PLUGIN_ID, arrangeBy } from "./order";
 import { safety } from "./safety";
+import { QUICK_ACCESS, mainDocument, modules, pick, windowDocument } from "./steam";
 
 // Plugins as tabs of their own in Quick Access, next to Steam's (notifications, settings…), so a plugin
 // opens in one press instead of through Decky's list.
@@ -10,10 +11,17 @@ import { safety } from "./safety";
 // receives Steam's list of tabs. AMV wraps that hook while it runs and, after Decky's turn, puts one tab
 // per chosen plugin in the list (and takes away the ones no longer chosen). The plugin's own panel is
 // shown inside, as in Decky. When AMV stops, its tabs leave the list and the hook is Decky's again.
+//
+// Decky 4 draws its tabs from a component it binds once, so wrapping its hook changes nothing there.
+// Its own way to add tabs (`add`) is not used: a tab added after Quick Access first drew is pushed again
+// on every draw, and the list keeps growing. Steam keeps the same list of tabs from one opening to the
+// next, so AMV finds that list (through React) and arranges it directly, as it did inside the hook; the
+// change shows the next time the menu opens. Decky counts only its own tabs there, so AMV's don't
+// disturb it.
 
 type DeckyPlugin = { name: string; content?: ReactNode; icon?: ReactNode; titleView?: ReactNode };
 type Tab = { key: number; title: ReactNode; tab: ReactNode; panel: ReactNode; amv?: string };
-type TabsHook = { render: (tabs: Tab[], visible: boolean) => unknown };
+type TabsHook = { render: (tabs: Tab[], visible: boolean) => unknown; qamState?: unknown };
 type Loader = { plugins?: DeckyPlugin[]; tabsHook?: TabsHook };
 
 const FIRST_KEY = 2000;
@@ -62,6 +70,45 @@ class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
   render() { return this.state.broken ? null : this.props.children; }
 }
 
+function makeTab(plugin: DeckyPlugin, name: string): Tab {
+  return {
+    key: keyFor(name),
+    title: plugin.titleView ?? <div className={staticClasses.Title}>{name}</div>,
+    tab: plugin.icon ?? <span>{name.slice(0, 1)}</span>,
+    panel: <Guard>{plugin.content}</Guard>,
+    amv: name,
+  };
+}
+
+/** Decky 4: its hook is a component bound once, recognised by the state it keeps. */
+function boundHook(): boolean {
+  const hook = loader()?.tabsHook;
+  return !!hook && !!hook.qamState;
+}
+
+type Fiber = { child?: Fiber; sibling?: Fiber; return?: Fiber; memoizedProps?: { tabs?: unknown } };
+const MAX_NODES = 100_000;
+
+/** Steam's list of Quick Access tabs: the one Decky's own tab is in. */
+function steamTabs(): Tab[] | null {
+  const menu = pick(modules("QuickAccessMenu", "Tab", "Selected"), "QuickAccessMenu");
+  const document = windowDocument(QUICK_ACCESS) ?? mainDocument();
+  const element = menu && document?.querySelector(menu);
+  if (!element) return null;
+  const key = Object.keys(element).find(name => name.startsWith("__reactFiber"));
+  let fiber = key ? (element as unknown as Record<string, Fiber>)[key] : undefined;
+  while (fiber?.return) fiber = fiber.return;
+  const stack: Fiber[] = fiber ? [fiber] : [];
+  for (let seen = 0; stack.length && seen < MAX_NODES; seen++) {
+    const node = stack.pop()!;
+    const tabs = node.memoizedProps?.tabs;
+    if (Array.isArray(tabs) && tabs.some(tab => (tab as { decky?: boolean })?.decky)) return tabs as Tab[];
+    if (node.sibling) stack.push(node.sibling);
+    if (node.child) stack.push(node.child);
+  }
+  return null;
+}
+
 function arrange(tabs: Tab[]) {
   lastTabs = tabs;
   tabs.forEach((tab, index) => { if (!tab?.amv && !firstPlace.has(tab?.key)) firstPlace.set(tab?.key, index); });
@@ -74,13 +121,7 @@ function arrange(tabs: Tab[]) {
     if (tabs.some(tab => tab?.amv === name)) continue;
     const plugin = plugins.find(candidate => candidate.name === name);
     if (!plugin?.content) continue;
-    tabs.push({
-      key: keyFor(name),
-      title: plugin.titleView ?? <div className={staticClasses.Title}>{name}</div>,
-      tab: plugin.icon ?? <span>{name.slice(0, 1)}</span>,
-      panel: <Guard>{plugin.content}</Guard>,
-      amv: name,
-    });
+    tabs.push(makeTab(plugin, name));
   }
   sortInPlace(tabs, arrangeBy(tabs, tabId, order));
 }
@@ -130,12 +171,29 @@ export function usePluginTabs(on: boolean, names: string[], sequence: string[]) 
     if (!on || (!list && !ordered)) return;
     wanted = list ? list.split("\n") : [];
     order = ordered ? ordered.split("\n") : [];
+    // Decky 4: Steam's list is arranged now and checked again now and then (Steam can build a new one,
+    // and a plugin can load after AMV).
+    const place = () => {
+      try {
+        const tabs = steamTabs();
+        if (tabs) arrange(tabs);
+      } catch (error) {
+        safety.failed("menus", error);
+      }
+    };
+    let timer: ReturnType<typeof setInterval> | undefined;
     try {
-      wrap();
+      if (boundHook()) {
+        place();
+        timer = setInterval(place, 2000);
+      } else {
+        wrap();
+      }
     } catch (error) {
       safety.failed("menus", error);
     }
     return () => {
+      if (timer) clearInterval(timer);
       wanted = [];
       order = [];
       releaseTabs();

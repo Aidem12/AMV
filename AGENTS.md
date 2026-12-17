@@ -10,8 +10,11 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   pull requests. The owner is the only contributor.
 - No external services, telemetry or credentials.
 - Never change Steam's files. Everything AMV hides or adds must come back when it stops or fails.
-- Never write Steam's hashed class names. Resolve them from the readable names in Steam's style modules
-  (`modules()` / `pick()` in `src/steam.ts`); a missing name drops the rule, never breaks the page.
+- Never write Steam's hashed class names in the styles. Resolve them from readable names (`modules()` /
+  `pick()` in `src/steam.ts`); a missing name drops the rule, never breaks the page. Steam's newer builds
+  (ES modules, CLSTAMP 11347972 on) dropped most readable names: `steam.ts` also reads Decky's
+  `DFL.*Classes` tables, and `src/known.ts` holds the names neither has, each found on a Deck (by
+  position in Steam's chunk, next to names already known) and grouped by Steam module.
   Steam can ship the same module twice under different hashes: cover every match.
 - Every Steam call is optional (`?.`, try/catch). A missing API hides one piece, never breaks the page.
 - Keep it light: no backdrop blur on large surfaces that repaint, only opacity/transform animations,
@@ -34,8 +37,11 @@ Decky Loader plugin that restyles Steam Deck Gaming Mode. Owner: Aidem12.
   (a game's options, power) in the main window.
 - `src/entries.ts`: hides chosen menu entries (Steam's own keys / tab ids) and makes the gamepad skip
   them by wrapping the nav node `GetFocusable` while AMV runs.
-- `src/quicktabs.tsx`: chosen plugins as Quick Access tabs, added to Steam's tab list through a wrapper
-  around Decky's `tabsHook.render` (removed, with the tabs, when AMV stops).
+- `src/quicktabs.tsx`: chosen plugins as Quick Access tabs, added to Steam's tab list (removed, with the
+  tabs, when AMV stops). Older Decky: through a wrapper around `tabsHook.render`. Decky 4 binds that render
+  once, so AMV finds Steam's (persistent) tab list through React and arranges it directly. Do not use
+  Decky 4's `tabsHook.add` for this: a tab added after Quick Access first drew is pushed again on every
+  draw.
 - `src/mainplugins.tsx`: chosen plugins as STEAM menu entries. While some plugin is chosen, the shared
   `SP_JSX.jsxs` is wrapped and only the STEAM menu's list (a column `role="menu"` whose entries include
   Steam's `power` key) gets extra entries of Steam's own entry type; given back when AMV stops.
