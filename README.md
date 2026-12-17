@@ -8,7 +8,7 @@ A minimal glass look for Steam Deck Gaming Mode, in black, grays, white and tran
 
 - Transparent top bar with the clock, the battery (it changes while charging, pulses below 15 %, and a tap
   shows the time left) and Wi-Fi (it disappears with no connection).
-- The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause.
+- The song playing in [Waves](https://github.com/Aidem12/Waves), with play/pause (on home only, not over a game).
 - The profile picture is hidden (it can be shown again).
 - Automatic contrast: over a bright picture or page the bar's ink turns near-black, over a dark one white.
 - Safe mode: if a Steam or Decky update changes something AMV relies on, that piece switches off and
@@ -24,8 +24,8 @@ round spot just left of AMV's. On home, Up from the games goes to the bar (the s
 move along every button there, Steam's included, A presses the chosen one and Down or B return to the
 games. The button legend at the bottom is left out everywhere, and over a running game both side menus
 show AMV's bar instead of Steam's, in the same place and size as on home. Each open game has its icon in
-the bar; pressed, it brings that game to the front (Quick Access over a game shows only 348px of its bar:
-there the items move closer, and leave the date out, only if they do not fit). The bar's buttons answer to
+the bar; pressed, it brings that game to the front. Quick Access over a game shows only 348px of its own
+bar, so there AMV draws the whole bar in Steam's main window, as wide as on home. The bar's buttons answer to
 touch while the STEAM menu is open too. With automatic contrast the bar's ink is white over dark backgrounds
 and near-black over bright ones in Steam's own screens; over a game, which Steam's interface cannot read,
 it stays white with its soft shade. Items that come and go in the bar (download, game, bell, Wi-Fi, Steam's own)

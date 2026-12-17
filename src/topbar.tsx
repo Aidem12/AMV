@@ -3,13 +3,13 @@ import { CSSProperties, Component, ReactNode, useEffect, useLayoutEffect, useRef
 import { NAV_ATTRIBUTE, buttons, useBarNav } from "./barnav";
 import { createPortal } from "react-dom";
 import { Ink, backgroundAlong, inkFor, shadeFor } from "./contrast";
-import { LIBRARY, Place, TopChoice, chipYieldCss, findPlace, headerCss, isLibrary } from "./native";
+import { BAR_EDGE, LIBRARY, Place, TopChoice, chipYieldCss, findPlace, headerCss, isLibrary } from "./native";
 import { useSettings } from "./settings";
 import { CSS } from "./styles";
 import { Odometer } from "./odometer";
 import { LOW_BATTERY, formatClock, formatDate, formatRemaining, useBattery, useClock, useOnline } from "./system";
 import { safety } from "./safety";
-import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, placeSheet, removeSheet, windowDocument } from "./steam";
+import { MAIN_MENU, QUICK_ACCESS, ROOT, mainDocument, modules, pick, placeSheet, removeSheet, windowDocument } from "./steam";
 import { useWaves } from "./waves";
 
 const LOOK_MS = 1000;
@@ -32,8 +32,75 @@ function setBarWidth(document: Document, width: number) {
   widthWatchers.get(document)?.();
 }
 
+// Over a game Steam shows only the first 348px of Quick Access's own bar. While Quick Access is open there,
+// AMV draws the whole bar in Steam's main window instead, where it was at home: it shows through the panel's
+// clear header, as wide as at home, and Quick Access's own copy stays empty.
+type GameQuick = { inGame: boolean; open: boolean };
+const SHUT: GameQuick = { inGame: false, open: false };
+let gameQuick = SHUT;
+const gameQuickWatchers = new Set<() => void>();
+// Where the bar sits in the main window, from the last time Steam's bar was there (at home it spans the screen).
+let mainPlace: Place = { top: 0, height: 40, right: BAR_EDGE };
+const QUICK_MS = 500;
+
+function setGameQuick(next: GameQuick) {
+  if (next.inGame === gameQuick.inGame && next.open === gameQuick.open) return;
+  gameQuick = next;
+  for (const watcher of [...gameQuickWatchers]) watcher();
+}
+
+function inGame(): boolean {
+  try {
+    const store = Router as unknown as { WindowStore?: { GamepadUIMainWindowInstance?: { m_history?: { location?: { pathname?: string } } } } };
+    return !!store.WindowStore?.GamepadUIMainWindowInstance?.m_history?.location?.pathname?.startsWith("/apprunning");
+  } catch {
+    return false;
+  }
+}
+
+function useGameQuick(): GameQuick {
+  const [state, setState] = useState(gameQuick);
+  useEffect(() => {
+    const watcher = () => setState(gameQuick);
+    gameQuickWatchers.add(watcher);
+    watcher();
+    return () => { gameQuickWatchers.delete(watcher); };
+  }, []);
+  return state;
+}
+
+/** Follows whether a game is in front and Quick Access is open over it (Steam marks the panel Open). */
+function useGameQuickWatch(quick: Document | null, on: boolean) {
+  useEffect(() => {
+    if (!on || !quick?.body) { setGameQuick(SHUT); return; }
+    const view = quick.defaultView;
+    let frame = 0;
+    const look = () => {
+      try {
+        const game = inGame();
+        const open = pick(modules("QuickAccessMenu", "Open"), "Open");
+        setGameQuick({ inGame: game, open: game && !!open && !!quick.querySelector(open) });
+      } catch {
+        setGameQuick(SHUT);
+      }
+    };
+    const observer = view && typeof view.MutationObserver === "function"
+      ? new view.MutationObserver(() => { if (!frame) frame = view.requestAnimationFrame(() => { frame = 0; look(); }); })
+      : null;
+    observer?.observe(quick.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+    look();
+    const timer = setInterval(look, QUICK_MS);
+    return () => {
+      observer?.disconnect();
+      if (frame) view?.cancelAnimationFrame(frame);
+      clearInterval(timer);
+      setGameQuick(SHUT);
+    };
+  }, [quick, on]);
+}
+
 /** Hides Steam's status items that AMV replaces and says where AMV draws its own; null while not found. */
-function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean): Spot | null {
+function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolean, main: boolean): Spot | null {
   const [place, setPlace] = useState<Spot | null>(null);
   const { clock, battery, wifi, avatar } = top;
   useEffect(() => {
@@ -71,8 +138,10 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
           return;
         }
         placeSheet(document, HIDE_KEY, css);
-        const found = findPlace(document, choice);
-        watch(!found);
+        const steam = findPlace(document, choice);
+        watch(!steam);
+        if (steam && main) mainPlace = steam;
+        const found = steam ?? (main && gameQuick.open ? mainPlace : null);
         if (!found) {
           if (last && !leaving) {
             setPlace(spot => spot && { ...spot, leaving: true });
@@ -100,7 +169,9 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
     };
     look();
     const timer = setInterval(look, LOOK_MS);
+    if (main) gameQuickWatchers.add(look);
     return () => {
+      gameQuickWatchers.delete(look);
       clearInterval(timer);
       clearTimeout(leaving);
       watch(false);
@@ -108,7 +179,7 @@ function useStatusPlace(document: Document, top: TopChoice, autoContrast: boolea
       widthWatchers.delete(document);
       removeSheet(document, HIDE_KEY);
     };
-  }, [document, clock, battery, wifi, avatar, autoContrast]);
+  }, [document, clock, battery, wifi, avatar, autoContrast, main]);
   return place;
 }
 
@@ -317,9 +388,10 @@ function Slot({ show, children }: { show: boolean; children: ReactNode }) {
 const TIGHTER = ["", "amv-tight", "amv-tight amv-tighter"];
 const FIT_MS = 500;
 
-function Bar({ document, main }: { document: Document; main: boolean }) {
+function Bar({ document, main, quick }: { document: Document; main: boolean; quick: boolean }) {
   const settings = useSettings();
-  const place = useStatusPlace(document, settings.top, settings.auto_contrast);
+  const place = useStatusPlace(document, settings.top, settings.auto_contrast, main);
+  const game = useGameQuick();
   const battery = useBattery();
   const online = useOnline();
   const now = useClock();
@@ -355,7 +427,8 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
     if (element) { setBarWidth(document, element.offsetWidth); observer?.observe(element); }
     return () => observer?.disconnect();
   });
-  if (!place) return null;
+  // Over a game the main window draws Quick Access's bar (see gameQuick).
+  if (!place || (quick && game.inGame)) return null;
 
   const top = settings.top;
   const low = !!battery && !battery.charging && battery.level <= LOW_BATTERY;
@@ -372,7 +445,7 @@ function Bar({ document, main }: { document: Document; main: boolean }) {
     "--amv-glow": dark ? ".32" : "0" } as CSSProperties;
 
   return <>
-    {main && top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
+    {main && !game.inGame && top.waves && waves.now && <div className="amv-chip" style={{ top: place.top, height: place.height }}>
       <button className="amv-chip-inner" {...{ [NAV_ATTRIBUTE]: "" }} onClick={waves.toggle} aria-label={waves.now.playing ? "Pause" : "Play"}>
         {waves.now.cover ? <img src={waves.now.cover} alt="" /> : <span className="amv-chip-art" />}
         <span className="amv-chip-title">{waves.now.title}</span>
@@ -515,15 +588,16 @@ export function TopBar() {
   }, []);
   useBarNav(!!main && settings.enabled && !off);
   useLibraryMark(main, settings.enabled && !off);
+  useGameQuickWatch(quick, settings.enabled && !off);
   if (!settings.enabled || off) return null;
   return <>
     {main && <BarHost document={main} main={true} />}
     {menu && menu !== main && <BarHost document={menu} main={false} relay={main} />}
-    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} />}
+    {quick && quick !== main && quick !== menu && <BarHost document={quick} main={false} quick={true} />}
   </>;
 }
 
-function BarHost({ document, main, relay }: { document: Document; main: boolean; relay?: Document | null }) {
+function BarHost({ document, main, relay, quick = false }: { document: Document; main: boolean; relay?: Document | null; quick?: boolean }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!document?.body) return;
@@ -541,7 +615,7 @@ function BarHost({ document, main, relay }: { document: Document; main: boolean;
   }, [document]);
   if (!host) return null;
   return createPortal(<Guard document={document}>
-    <Bar document={document} main={main} />
+    <Bar document={document} main={main} quick={quick} />
     {relay && <Relay from={relay} into={document} />}
   </Guard>, host);
 }
